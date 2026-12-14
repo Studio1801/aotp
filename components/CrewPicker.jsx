@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { asset } from '../lib/links.js';
 import { sound } from '../lib/sound.js';
+import Split from './Split.jsx';
 
 export const CREW = [
   { id: 'raury', name: 'Raury', kind: 'the lion', line: 'Loud on purpose.', more: 'Walks in like the room was waiting on her.', drink: 'Injeolmi Latte', img: '/aotp/raury.webp' },
@@ -37,7 +38,7 @@ export default function CrewPicker({ crew, onCrew, onGo }) {
       <div className="wrap">
         <div className="cp-head rise">
           <span className="sticker">Three at the table</span>
-          <h2>Are you a Raury, a Cottyn <em>or a Whyspr?</em></h2>
+          <Split>Are you a Raury, a Cottyn <em>or a Whyspr?</em></Split>
           <div className="cp-modes" role="group" aria-label="How to pick">
             <button type="button" aria-pressed={mode === 'pick'} onClick={() => setMode('pick')}>Just pick</button>
             <button type="button" aria-pressed={mode === 'quiz'} onClick={() => { setMode('quiz'); setQi(0); setScore([0, 0, 0]); }}>Take the 3-tap quiz</button>

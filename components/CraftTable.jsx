@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { asset } from '../lib/links.js';
 import { sound } from '../lib/sound.js';
+import Split from './Split.jsx';
 
 // "Bead it before you book it": type a name, add Crew charms, and the bracelet
 // swings on its string. Tap a bead to pop it off. It rides into the request.
@@ -109,7 +110,7 @@ export default function CraftTable({ onSave, saved }) {
       <div className="wrap cg">
         <div className="ct-copy rise">
           <span className="sticker">The craft table</span>
-          <h2>Bead it <em>before you book it.</em></h2>
+          <Split>Bead it <em>before you book it.</em></Split>
           <p>Beads, tees, sunglasses, polaroids, the stickers. The table is set before you walk in, and it travels to your party. Try a bracelet for the guest of honor.</p>
           <label className="f" htmlFor="beadname">Her name</label>
           <input id="beadname" className="in" maxLength={MAX} placeholder="Maya" value={name} onChange={(e) => { setName(e.target.value); if (e.target.value.length > name.length) { spring.current.vy += 5; sound.play('tick'); } }} autoComplete="off" />

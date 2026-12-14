@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { SAMPLE_REQUESTS, STATUSES, pkgById, plusDays, parseIso, fmtDate, toIso, MON, DOW, todayLocal, STORE_KEY } from '../lib/data.js';
 import { sound } from '../lib/sound.js';
 import { asset } from '../lib/links.js';
+import Split from './Split.jsx';
 
 const withDates = SAMPLE_REQUESTS.map(({ inDays, ...r }) => ({ ...r, date: plusDays(inDays), sample: true }));
 
@@ -63,7 +64,7 @@ export default function Board() {
       <section className="board-hd">
         <div className="wrap">
           <div className="who"><span className="px" style={{ '--m': `url(${asset('/aotp/px-raury.png')})` }} aria-hidden="true" />Hey Jas</div>
-          <h1>On the <em>board</em></h1>
+          <Split as="h1">On the <em>board</em></Split>
           <p>Every request from the events page lands here. Move it along as you text people back.</p>
           <div className="upnext">
             {up ? (<><Dt iso={up.date} /><b>Next confirmed: {up.name}, {up.occasion}</b><span>{pkgById(up.pkg).name} · {up.guests} guests · {up.city}</span></>) : <b>Nothing confirmed yet</b>}

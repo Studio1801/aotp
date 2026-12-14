@@ -6,6 +6,7 @@ import CraftTable from './CraftTable.jsx';
 import RequestFlow from './RequestFlow.jsx';
 import useReveal from './useReveal.js';
 import { BOARD_HREF } from '../lib/links.js';
+import ResumePill from './ResumePill.jsx';
 
 export default function Experience({ gen }) {
   const [preset, setPreset] = useState(null);
@@ -19,10 +20,11 @@ export default function Experience({ gen }) {
       <CrewPicker crew={crew} onCrew={setCrew} onGo={toRequest} />
       <CraftTable onSave={(beads) => setBracelet({ beads, n: Date.now() })} saved={!!bracelet} />
       <RequestFlow gen={gen} preset={preset} crew={crew} bracelet={bracelet} />
+      <ResumePill />
       <section className="boardcta">
         <div className="wrap rise">
           <p>Run the café? <em>Every request, one board.</em></p>
-          <a className="btn" href={BOARD_HREF} data-cursor="Peek" data-cursor-kind="go">Open the Crew board <span className="ar" aria-hidden="true">→</span></a>
+          <a className="btn" href={BOARD_HREF} data-curtain="" data-cursor="Peek" data-cursor-kind="go">Open the Crew board <span className="ar" aria-hidden="true">→</span></a>
         </div>
       </section>
     </>

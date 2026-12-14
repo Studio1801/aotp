@@ -6,6 +6,7 @@ import { asset, BOARD_HREF } from '../lib/links.js';
 import usePrefersReducedMotion from './usePrefersReducedMotion.js';
 import { sound } from '../lib/sound.js';
 import { beadsToText } from './CraftTable.jsx';
+import Split from './Split.jsx';
 
 const EMPTY = { pkg: null, date: null, city: '', guests: 20, occasion: '', vision: '', craft: false, name: '', phone: '', email: '' };
 const PRESETS = [10, 25, 50, 100];
@@ -184,6 +185,16 @@ export default function RequestFlow({ gen, preset, crew, bracelet }) {
   const set = (k) => (e) => setF((s) => ({ ...s, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }));
   const guestsShown = useCountUp(f.guests, reduced);
   const beads = bracelet?.beads || [];
+  useEffect(() => { window.dispatchEvent(new CustomEvent('aotp:progress', { detail: { reached: step === 6 ? 6 : reached, step } })); }, [reached, step]);
+  // Drag the big number up or down to scrub the guest count.
+  const scrub = (e) => {
+    const el = e.currentTarget, y0 = e.clientY, g0 = f.guests;
+    el.setPointerCapture(e.pointerId); el.classList.add('scrubbing');
+    let lastTick = g0;
+    const mv = (ev) => { const g = Math.max(1, Math.min(300, Math.round(g0 + (y0 - ev.clientY) / 4))); if (g !== lastTick) { lastTick = g; sound.play('tick'); } setF((s) => ({ ...s, guests: g })); };
+    const up = () => { el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); el.classList.remove('scrubbing'); };
+    el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up);
+  };
   useEffect(() => { if (bracelet) setF((s) => ({ ...s, craft: true })); }, [bracelet]);
 
   const go = (i, d = 1) => {
@@ -236,7 +247,7 @@ export default function RequestFlow({ gen, preset, crew, bracelet }) {
       <div className="wrap">
         <div className="head rise">
           <span className="sticker" style={{ justifySelf: 'start' }}>The request</span>
-          <h2>Put your <em>order in</em></h2>
+          <Split>Put your <em>order in</em></Split>
           <p>Six quick steps. No payment, no deposit. The crew writes back within two days.</p>
         </div>
         <div className="grid">
@@ -279,7 +290,7 @@ export default function RequestFlow({ gen, preset, crew, bracelet }) {
                 <p className="lede">A rough head count is fine. Your crew, your call.</p>
                 <div className="counter">
                   <button type="button" aria-label="Fewer guests" onClick={() => setF((s) => ({ ...s, guests: Math.max(1, s.guests - (s.guests > 20 ? 5 : 1)) }))}>−</button>
-                  <output aria-live="polite" aria-label={`${f.guests} guests`}>{guestsShown}</output>
+                  <output aria-live="polite" aria-label={`${f.guests} guests`} onPointerDown={scrub} data-cursor="Drag up or down" data-cursor-kind="grab">{guestsShown}</output>
                   <button type="button" aria-label="More guests" onClick={() => setF((s) => ({ ...s, guests: s.guests + (s.guests >= 20 ? 5 : 1) }))}>+</button>
                 </div>
                 <input
@@ -359,7 +370,7 @@ export default function RequestFlow({ gen, preset, crew, bracelet }) {
                   <div><b>Need it sooner?</b>Call or text (813) 586-3085.</div>
                 </div>
                 <div className="row" style={{ display: 'flex', gap: 18, flexWrap: 'wrap', alignItems: 'center' }}>
-                  <a className="btn" href={BOARD_HREF}>See what Jas sees <span className="ar" aria-hidden="true">→</span></a>
+                  <a className="btn" href={BOARD_HREF} data-curtain="">See what Jas sees <span className="ar" aria-hidden="true">→</span></a>
                   <button type="button" className="txt" onClick={() => { setF(EMPTY); setReached(0); go(0, -1); }}>Start another</button>
                 </div>
               </div>

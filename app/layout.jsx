@@ -2,6 +2,10 @@ import { Fraunces, Hanken_Grotesk, Pixelify_Sans } from 'next/font/google';
 import './globals.css';
 import './interactive.css';
 import Cursor from '../components/Cursor.jsx';
+import SmoothScroll from '../components/SmoothScroll.jsx';
+import Curtain from '../components/Curtain.jsx';
+import EasterEgg from '../components/EasterEgg.jsx';
+import Fx from '../components/Fx.jsx';
 
 const serif = Fraunces({ subsets: ['latin'], style: ['normal', 'italic'], axes: ['opsz', 'SOFT', 'WONK'], variable: '--font-serif', display: 'swap' });
 const sans = Hanken_Grotesk({ subsets: ['latin'], weight: ['400', '500', '600', '700'], variable: '--font-sans', display: 'swap' });
@@ -19,7 +23,7 @@ export const viewport = { themeColor: '#ffc7cf' };
 export default function RootLayout({ children }) {
   return (
     <html lang="en" className={`${serif.variable} ${sans.variable} ${pixel.variable}`}>
-      <body>{children}<Cursor /></body>
+      <body><Fx />{children}<Cursor /><Curtain /><SmoothScroll /><EasterEgg /></body>
     </html>
   );
 }
