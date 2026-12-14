@@ -1,5 +1,6 @@
 'use client';
 import { asset } from '../lib/links.js';
+import { sound } from '../lib/sound.js';
 
 export const CREW = [
   { id: 'raury', name: 'Raury', kind: 'the lion', line: 'Loud on purpose.', more: 'Walks in like the room was waiting on her.', drink: 'Injeolmi Latte', img: '/aotp/raury.webp' },
@@ -26,7 +27,7 @@ export default function CrewPicker({ crew, onCrew, onGo }) {
               role="radio"
               aria-checked={crew === c.id}
               className={`cp-opt${crew === c.id ? ' on' : ''}${crew && crew !== c.id ? ' dim' : ''}`}
-              onClick={() => onCrew(crew === c.id ? null : c.id)}
+              onClick={() => { sound.play('pop'); onCrew(crew === c.id ? null : c.id); }}
               data-cursor={crew === c.id ? 'That’s her' : `${c.name}?`}
               data-cursor-kind="pour"
             >

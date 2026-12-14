@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { asset, BOARD_HREF, HOME_HREF } from '../lib/links.js';
+import SoundToggle from './SoundToggle.jsx';
 
 export default function Header({ solid = false }) {
   const [scrolled, setScrolled] = useState(solid);
@@ -22,7 +23,8 @@ export default function Header({ solid = false }) {
           <a href={`${HOME_HREF}#request`}>Request</a>
           <a href={BOARD_HREF}>Crew board</a>
         </nav>
-        <a className="btn" href={`${HOME_HREF}#ways`}>Book an event</a>
+        <SoundToggle />
+        <a className="btn" href={`${HOME_HREF}#ways`} data-cursor="Let's go" data-cursor-kind="go">Book an event</a>
       </div>
     </header>
   );

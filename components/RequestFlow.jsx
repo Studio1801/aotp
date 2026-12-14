@@ -1,9 +1,10 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import Scene from './Scene.jsx';
-import { PACKAGES, pkgById, MONTHS, DOW, todayLocal, toIso, fmtDate, STORE_KEY } from '../lib/data.js';
+import { PACKAGES, pkgById, MONTHS, MON, DOW, todayLocal, toIso, fmtDate, parseIso, STORE_KEY } from '../lib/data.js';
 import { asset, BOARD_HREF } from '../lib/links.js';
 import usePrefersReducedMotion from './usePrefersReducedMotion.js';
+import { sound } from '../lib/sound.js';
 
 const EMPTY = { pkg: null, date: null, city: '', guests: 20, occasion: '', vision: '', craft: false, name: '', phone: '', email: '' };
 const PRESETS = [10, 25, 50, 100];
@@ -58,6 +59,32 @@ function Calendar({ value, onPick }) {
 }
 
 const STAMP_LABELS = ['Way in', 'Date', 'Crowd', 'Vision', 'You', 'Sent'];
+const ICONS = ['raury', 'cottyn', 'whyspr'];
+
+// A live mini event that builds as you answer: the scene, a date ticket,
+// a pixel crowd that grows with the guest count, the craft table, her energy.
+function Diorama({ f, gen, crew }) {
+  const p = f.pkg && pkgById(f.pkg);
+  const per = f.guests > 60 ? Math.ceil(f.guests / 60) : 1;
+  const n = Math.ceil(f.guests / per);
+  const d = f.date ? parseIso(f.date) : null;
+  return (
+    <div className={`diorama${p ? ' has' : ''}`}>
+      {p ? <Scene id={p.scene} available={gen[p.scene]} className="dio-bg" /> : <div className="dio-empty">Pick a way in and watch it build</div>}
+      {d ? (
+        <div className="ticket" key={f.date}><small>{MON[d.getMonth()]}</small><b>{d.getDate()}</b><small>{DOW[d.getDay()]}</small></div>
+      ) : null}
+      {crew ? <img className="dio-host" key={crew} src={asset(`/aotp/${crew}.webp`)} alt="" /> : null}
+      {f.craft ? <div className="dio-table" aria-hidden="true"><span>Craft table</span></div> : null}
+      <div className="crowd" aria-hidden="true">
+        {Array.from({ length: n }, (_, i) => (
+          <span key={i} className="px" style={{ '--m': `url(${asset(`/aotp/px-${ICONS[i % 3]}.png`)})`, animationDelay: `${Math.min(i, 30) * 12}ms` }} />
+        ))}
+      </div>
+      <span className="dio-count">{f.guests} guests{per > 1 ? ` · each icon is ${per}` : ''}</span>
+    </div>
+  );
+}
 
 // The live summary is their real Crew Card: a stamp per step, tilts with the
 // cursor, and flips over when the request goes in.
@@ -80,7 +107,7 @@ function CrewCard({ f, gen, reached, done, refId, crew }) {
             <span>Crew member</span>
             <img src={asset('/aotp/logo.png')} alt="AOTP Café" />
           </div>
-          {p ? <div className="thumb"><Scene id={p.scene} available={gen[p.scene]} /></div> : null}
+          <Diorama f={f} gen={gen} crew={crew} />
           <h4>{f.name.trim() || 'Your request'}</h4>
           <dl>
             {row('Way in', p ? `${p.name} · ${p.price}` : '')}
@@ -147,7 +174,7 @@ export default function RequestFlow({ gen, preset, crew }) {
   const go = (i, d = 1) => {
     setDir(d);
     setStep(i);
-    setReached((r) => Math.max(r, i));
+    setReached((r) => { if (i > r && i < 6) sound.play('stamp'); return Math.max(r, i); });
     const el = top.current;
     if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' });
   };
@@ -182,7 +209,8 @@ export default function RequestFlow({ gen, preset, crew }) {
     } catch { /* storage can be off; the confirmation still shows */ }
     setRef(id);
     go(6, 1);
-    setTimeout(() => burst(cardRef.current), 380);
+    sound.play('flip');
+    setTimeout(() => { burst(cardRef.current); sound.play('chime'); }, 380);
   };
 
   const p = f.pkg && pkgById(f.pkg);

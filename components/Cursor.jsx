@@ -23,6 +23,18 @@ export default function Cursor() {
       el.classList.toggle('press', e.buttons === 1 && !!t);
     };
     const leave = () => { el.classList.remove('on'); shown = false; };
+    // Buttons pull toward the cursor a little.
+    let mag = null;
+    const magnet = (e) => {
+      const m = e.target.closest?.('.btn, .soundbtn');
+      if (mag && mag !== m) { mag.style.translate = ''; mag = null; }
+      if (!m) return;
+      mag = m;
+      const r = m.getBoundingClientRect();
+      const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+      m.style.translate = `${(dx * 0.22).toFixed(1)}px ${(dy * 0.3).toFixed(1)}px`;
+    };
+    window.addEventListener('pointermove', magnet, { passive: true });
     const loop = () => {
       x += (tx - x) * 0.22; y += (ty - y) * 0.22;
       el.style.transform = `translate3d(${x}px, ${y}px, 0)`;
@@ -36,6 +48,7 @@ export default function Cursor() {
     return () => {
       cancelAnimationFrame(raf);
       window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointermove', magnet);
       window.removeEventListener('pointerdown', move);
       window.removeEventListener('pointerup', move);
       document.removeEventListener('pointerleave', leave);

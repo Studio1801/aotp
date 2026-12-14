@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef } from 'react';
 import Scene from './Scene.jsx';
-import PlushStage from './PlushStage.jsx';
+import PhysicsHero from './PhysicsHero.jsx';
 import ReactiveHeadline from './ReactiveHeadline.jsx';
 import usePrefersReducedMotion from './usePrefersReducedMotion.js';
 
@@ -9,6 +9,7 @@ const LINE = 'Pull up. We pour. ★ Your people. Our cups. ★ Showers, launches
 
 export default function Hero({ heroBg }) {
   const path = useRef(null);
+  const copyRef = useRef(null);
   const reduced = usePrefersReducedMotion();
 
   // Curved marquee: speeds up with scroll velocity and follows scroll direction.
@@ -37,8 +38,8 @@ export default function Hero({ heroBg }) {
   return (
     <section className="hero" id="top">
       {heroBg ? <Scene id="hero-bg" available className="bg" eager /> : null}
-      <PlushStage />
-      <div className="wrap copy">
+      <PhysicsHero avoidRef={copyRef} />
+      <div className="wrap copy"><div className="copyin" ref={copyRef}>
         <span className="sticker">Events + catering · Tampa</span>
         <ReactiveHeadline lines={[{ text: 'Your people.' }, { text: 'Our cups.', italic: true }]} />
         <p className="sub">Showers, launches, girls' nights, brand days. Pick your way in and the crew writes back within two days. No deposit to put it in.</p>
@@ -46,8 +47,8 @@ export default function Hero({ heroBg }) {
           <a className="btn" href="#ways" data-cursor="Let's go" data-cursor-kind="go">Book an event <span className="ar" aria-hidden="true">→</span></a>
           <a className="txt" href="tel:+18135863085">In a hurry? (813) 586-3085</a>
         </div>
-        <p className="hint-grab" aria-hidden="true">Psst. Grab the crew.</p>
-      </div>
+        <p className="hint-grab" aria-hidden="true">Psst. Grab the crew. Throw the drinks. Scroll to shake.</p>
+      </div></div>
       <svg className="curve" viewBox="0 0 1200 190" preserveAspectRatio="none" aria-hidden="true">
         <path id="wave" d="M-60,150 C180,40 430,30 640,110 S1030,190 1260,80" fill="none" stroke="#1a1114" strokeWidth="64" />
         <text dy="13"><textPath ref={path} href="#wave">{LINE.repeat(4)}</textPath></text>

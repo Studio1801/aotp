@@ -60,7 +60,7 @@ h1 em, h2 em, h3 em { font-weight: 400; font-style: italic; letter-spacing: -0.0
 /* Hero */
 .hero { position: relative; min-height: 100svh; overflow: hidden; background: var(--pink); display: flex; flex-direction: column; }
 .hero .bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.hero .copy { position: relative; z-index: 3; padding-top: 108px; }
+.hero .copy { position: relative; z-index: 3; padding-top: 108px; width: 100%; }
 .hero h1 { font-size: clamp(60px, 16.5vw, 220px); }
 .hero h1 .ln:nth-child(2) { padding-left: 0.55em; }
 .hero h1 .ln { display: block; overflow: hidden; padding-bottom: 0.06em; }
@@ -69,18 +69,10 @@ h1 em, h2 em, h3 em { font-weight: 400; font-style: italic; letter-spacing: -0.0
 @keyframes lineUp { to { transform: none; } }
 .hero .sub { font-size: 18px; max-width: 30ch; margin: 22px 0 26px; font-weight: 500; }
 .hero .row { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; }
-.plush { position: absolute; z-index: 2; pointer-events: none; will-change: transform; transform: translate3d(calc(var(--mx, 0) * var(--d) * 1px), calc(var(--my, 0) * var(--d) * 1px), 0) rotate(var(--r, 0deg)); transition: transform 0.6s var(--ease); }
-.plush img { width: 100%; animation: bob 6s ease-in-out infinite; animation-delay: var(--delay, 0s); }
 @keyframes bob { 50% { transform: translateY(-12px) rotate(2deg); } }
 .hero .copy { padding-bottom: 290px; }
-.plush.raury { width: 50vw; right: -2vw; bottom: 64px; --d: 22; --r: -6deg; }
-.plush.cottyn { width: min(34vw, 300px); right: 30vw; bottom: 120px; --d: 12; --r: 5deg; --delay: -2s; display: none; }
-.plush.whyspr { width: 36vw; left: 6vw; bottom: 86px; --d: 30; --r: 8deg; --delay: -4s; }
 @media (min-width: 900px) {
   .hero .copy { padding-bottom: 210px; }
-  .plush.cottyn { display: block; width: min(20vw, 270px); right: 26vw; bottom: 120px; }
-  .plush.raury { width: min(30vw, 420px); right: 1vw; bottom: 140px; }
-  .plush.whyspr { width: min(13vw, 190px); left: auto; right: 44vw; bottom: 200px; top: auto; }
   .hero h1 { font-size: min(9.4vw, 168px); }
   .hero .sub { max-width: 36ch; }
 }
