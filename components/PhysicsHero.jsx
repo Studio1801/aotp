@@ -122,6 +122,8 @@ export default function PhysicsHero({ avoidRef }) {
       B.forEach((b) => { if (!b.held) { b.vy -= Math.abs(k) * (0.6 + Math.random() * 0.5); b.vx += (Math.random() - 0.5) * Math.abs(k); } });
     };
     addEventListener('scroll', onScroll, { passive: true });
+    const reEnter = () => { spawn(); sound.play('pop'); };
+    addEventListener('aotp:enter', reEnter);
 
     // Android tilt (iOS needs a permission prompt, so it keeps plain gravity).
     const tiltOk = typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission !== 'function';
@@ -186,7 +188,7 @@ export default function PhysicsHero({ avoidRef }) {
 
     return () => {
       cancelAnimationFrame(raf); offs.forEach((f) => f()); io.disconnect(); ro.disconnect();
-      removeEventListener('scroll', onScroll); if (tiltOk) removeEventListener('deviceorientation', onTilt);
+      removeEventListener('scroll', onScroll); removeEventListener('aotp:enter', reEnter); if (tiltOk) removeEventListener('deviceorientation', onTilt);
     };
   }, [avoidRef]);
 

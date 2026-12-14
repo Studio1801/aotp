@@ -5,6 +5,8 @@ import Hero from '../components/Hero.jsx';
 import DrinkStrip from '../components/DrinkStrip.jsx';
 import Experience from '../components/Experience.jsx';
 import Footer from '../components/Footer.jsx';
+import Intro from '../components/Intro.jsx';
+import PourMeter from '../components/PourMeter.jsx';
 import { SCENES } from '../lib/scenes.js';
 
 // Static page: this check runs at build time, after the image script.
@@ -24,6 +26,8 @@ export default function Home() {
         <Experience gen={gen} />
       </main>
       <Footer />
+      <PourMeter />
+      <Intro />
     </>
   );
 }

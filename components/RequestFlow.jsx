@@ -5,6 +5,7 @@ import { PACKAGES, pkgById, MONTHS, MON, DOW, todayLocal, toIso, fmtDate, parseI
 import { asset, BOARD_HREF } from '../lib/links.js';
 import usePrefersReducedMotion from './usePrefersReducedMotion.js';
 import { sound } from '../lib/sound.js';
+import { beadsToText } from './CraftTable.jsx';
 
 const EMPTY = { pkg: null, date: null, city: '', guests: 20, occasion: '', vision: '', craft: false, name: '', phone: '', email: '' };
 const PRESETS = [10, 25, 50, 100];
@@ -63,20 +64,32 @@ const ICONS = ['raury', 'cottyn', 'whyspr'];
 
 // A live mini event that builds as you answer: the scene, a date ticket,
 // a pixel crowd that grows with the guest count, the craft table, her energy.
-function Diorama({ f, gen, crew }) {
+function Diorama({ f, gen, crew, beads }) {
+  const crowdRef = useRef(null);
+  // The pixel crowd shuffles away from the cursor.
+  const scatter = (e) => {
+    if (e.pointerType !== 'mouse' || !crowdRef.current) return;
+    crowdRef.current.querySelectorAll('.px').forEach((n) => {
+      const r = n.getBoundingClientRect(), dx = r.left + r.width / 2 - e.clientX, dy = r.top + r.height / 2 - e.clientY, d = Math.hypot(dx, dy);
+      const k = Math.max(0, 1 - d / 70);
+      n.style.translate = k ? `${((dx / (d || 1)) * k * 18).toFixed(1)}px ${((dy / (d || 1)) * k * 14 - k * 6).toFixed(1)}px` : '';
+    });
+  };
+  const calm = () => crowdRef.current?.querySelectorAll('.px').forEach((n) => { n.style.translate = ''; });
   const p = f.pkg && pkgById(f.pkg);
   const per = f.guests > 60 ? Math.ceil(f.guests / 60) : 1;
   const n = Math.ceil(f.guests / per);
   const d = f.date ? parseIso(f.date) : null;
   return (
-    <div className={`diorama${p ? ' has' : ''}`}>
+    <div className={`diorama${p ? ' has' : ''}`} onPointerMove={scatter} onPointerLeave={calm}>
       {p ? <Scene id={p.scene} available={gen[p.scene]} className="dio-bg" /> : <div className="dio-empty">Pick a way in and watch it build</div>}
       {d ? (
         <div className="ticket" key={f.date}><small>{MON[d.getMonth()]}</small><b>{d.getDate()}</b><small>{DOW[d.getDay()]}</small></div>
       ) : null}
       {crew ? <img className="dio-host" key={crew} src={asset(`/aotp/${crew}.webp`)} alt="" /> : null}
       {f.craft ? <div className="dio-table" aria-hidden="true"><span>Craft table</span></div> : null}
-      <div className="crowd" aria-hidden="true">
+      {f.craft && beads.length ? <div className="dio-beads" aria-hidden="true">{beads.slice(0, 12).map((b, i) => <i key={i} className={b.t === 'l' ? 'l' : 'c'}>{b.t === 'l' ? b.c : b.c === 'star' ? '★' : '♥'}</i>)}</div> : null}
+      <div className="crowd" aria-hidden="true" ref={crowdRef}>
         {Array.from({ length: n }, (_, i) => (
           <span key={i} className="px" style={{ '--m': `url(${asset(`/aotp/px-${ICONS[i % 3]}.png`)})`, animationDelay: `${Math.min(i, 30) * 12}ms` }} />
         ))}
@@ -88,7 +101,7 @@ function Diorama({ f, gen, crew }) {
 
 // The live summary is their real Crew Card: a stamp per step, tilts with the
 // cursor, and flips over when the request goes in.
-function CrewCard({ f, gen, reached, done, refId, crew }) {
+function CrewCard({ f, gen, reached, done, refId, crew, beads }) {
   const p = f.pkg && pkgById(f.pkg);
   const card = useRef(null);
   const row = (label, v) => <><dt>{label}</dt><dd className={v ? '' : 'empty'}>{v || 'Not yet'}</dd></>;
@@ -107,14 +120,14 @@ function CrewCard({ f, gen, reached, done, refId, crew }) {
             <span>Crew member</span>
             <img src={asset('/aotp/logo.png')} alt="AOTP Café" />
           </div>
-          <Diorama f={f} gen={gen} crew={crew} />
+          <Diorama f={f} gen={gen} crew={crew} beads={beads} />
           <h4>{f.name.trim() || 'Your request'}</h4>
           <dl>
             {row('Way in', p ? `${p.name} · ${p.price}` : '')}
             {row('Date', f.date ? fmtDate(f.date) + (f.city ? ` · ${f.city}` : '') : '')}
             {row('Guests', `${f.guests}${f.occasion ? ` · ${f.occasion}` : ''}`)}
             {row('Energy', crew ? crew[0].toUpperCase() + crew.slice(1) : '')}
-            {row('Extras', f.craft ? 'Craft table' : '')}
+            {row('Extras', f.craft ? (beads.length ? `Craft table · bracelet ${beadsToText(beads).replace(/\(\w+\)/g, '♥')}` : 'Craft table') : '')}
           </dl>
           <ol className="stamps" aria-label={`${Math.min(reached, 6)} of 6 steps stamped`}>
             {STAMP_LABELS.map((l, i) => (
@@ -159,7 +172,7 @@ function burst(from) {
   }
 }
 
-export default function RequestFlow({ gen, preset, crew }) {
+export default function RequestFlow({ gen, preset, crew, bracelet }) {
   const reduced = usePrefersReducedMotion();
   const [f, setF] = useState(EMPTY);
   const [step, setStep] = useState(0);
@@ -170,6 +183,8 @@ export default function RequestFlow({ gen, preset, crew }) {
   const top = useRef(null);
   const set = (k) => (e) => setF((s) => ({ ...s, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }));
   const guestsShown = useCountUp(f.guests, reduced);
+  const beads = bracelet?.beads || [];
+  useEffect(() => { if (bracelet) setF((s) => ({ ...s, craft: true })); }, [bracelet]);
 
   const go = (i, d = 1) => {
     setDir(d);
@@ -202,7 +217,7 @@ export default function RequestFlow({ gen, preset, crew }) {
   const submit = () => {
     const t = todayLocal();
     const id = `AOTP-${String(t.getMonth() + 1).padStart(2, '0')}${String(t.getDate()).padStart(2, '0')}-${Math.floor(Math.random() * 90 + 10)}`;
-    const rec = { id, name: f.name.trim(), occasion: f.occasion || 'Event request', pkg: f.pkg, date: f.date, guests: f.guests, city: f.city || 'Tampa', phone: f.phone, email: f.email, vision: (f.vision || 'No notes yet.') + (f.craft ? ' Wants the craft table.' : '') + (crew ? ` ${crew[0].toUpperCase() + crew.slice(1)} energy.` : ''), status: 'New', fresh: true, crew: crew || null };
+    const rec = { id, name: f.name.trim(), occasion: f.occasion || 'Event request', pkg: f.pkg, date: f.date, guests: f.guests, city: f.city || 'Tampa', phone: f.phone, email: f.email, vision: (f.vision || 'No notes yet.') + (f.craft ? ' Wants the craft table.' : '') + (beads.length ? ` Bracelet: ${beadsToText(beads)}.` : '') + (crew ? ` ${crew[0].toUpperCase() + crew.slice(1)} energy.` : ''), status: 'New', fresh: true, crew: crew || null };
     try {
       const list = JSON.parse(localStorage.getItem(STORE_KEY) || '[]');
       localStorage.setItem(STORE_KEY, JSON.stringify([rec, ...list].slice(0, 20)));
@@ -359,7 +374,7 @@ export default function RequestFlow({ gen, preset, crew }) {
               </div>
             )}
           </div>
-          <div ref={cardRef}><CrewCard f={f} gen={gen} reached={step === 6 ? 6 : reached} done={step === 6} refId={ref} crew={crew} /></div>
+          <div ref={cardRef}><CrewCard f={f} gen={gen} reached={step === 6 ? 6 : reached} done={step === 6} refId={ref} crew={crew} beads={beads} /></div>
         </div>
       </div>
     </section>
