@@ -109,7 +109,6 @@ export default function CraftTable({ onSave, saved }) {
     <section className="craftsec" id="craft-table" aria-label="Bead it before you book it">
       <div className="wrap cg">
         <div className="ct-copy rise">
-          <span className="sticker">The craft table</span>
           <Split>Bead it <em>before you book it.</em></Split>
           <p>Beads, tees, sunglasses, polaroids, the stickers. The table is set before you walk in, and it travels to your party. Try a bracelet for the guest of honor.</p>
           <label className="f" htmlFor="beadname">Her name</label>

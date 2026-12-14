@@ -101,10 +101,12 @@ function CrewCard({ f, gen, reached, done, refId, crew, beads }) {
         <div className="face front">
           <div className="cc-top">
             <span>Crew member</span>
-            <img src={asset('/aotp/logo.png')} alt="AOTP Café" />
+            <span className="cc-logo" role="img" aria-label="AOTP Café" />
           </div>
+          <div className="cc-id"><span className="bars" aria-hidden="true">||| || |||| | ||| || ||||</span><span>Crew since Era 1</span></div>
           <Diorama f={f} crew={crew} beads={beads} />
-          <h4>{f.name.trim() || 'Your request'}</h4>
+          <h4>{f.name.trim() || 'Your name here'}</h4>
+          <p className="cc-status">Status <b>{done ? 'Sent to the crew' : reached ? 'Planning' : 'New'}</b></p>
           <dl>
             {row('Way in', p ? `${p.name} · ${p.price}` : '')}
             {row('Date', f.date ? fmtDate(f.date) + (f.city ? ` · ${f.city}` : '') : '')}
@@ -228,7 +230,6 @@ export default function RequestFlow({ gen, preset, crew, bracelet }) {
     <section className="req" id="request" aria-label="Event request">
       <div className="wrap">
         <div className="head rise">
-          <span className="sticker" style={{ justifySelf: 'start' }}>The request</span>
           <Split>Put your <em>order in</em></Split>
           <p>Six quick steps. No payment, no deposit. The crew writes back within two days.</p>
         </div>

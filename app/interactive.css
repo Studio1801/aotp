@@ -419,3 +419,73 @@ html.night main, html.night .hero { position: relative; z-index: 1; }
 html.night .scene.ph { background: #2b1c21; }
 .startrail { position: fixed; z-index: 99; pointer-events: none; color: #ffc7cf; text-shadow: 0 0 8px #ff6f91; }
 @media (prefers-reduced-motion: reduce) { .hero .copyin, .hero .curve { transform: none; opacity: 1; } html.night body::before { animation: none; } }
+
+/* =====================================================================
+   Brand pass: type and objects taken from the AOTP wordmark and their site.
+   Blackletter for display, script for emphasis, pixel for UI and numbers.
+   ===================================================================== */
+h1, h2, h3, .pkg .nm, .opt b, .cp-name, .drinks .d b, .qq, .curtain b, .crewcard .back .big, .boardcta p, .col header b {
+  font-family: var(--black); font-weight: 800; letter-spacing: -0.01em; line-height: 0.9;
+}
+h1 em, h2 em, h3 em, .cp-line em, .boardcta em, .crewcard .back .big em, .pkg .sub, .cp-kind, .opt i, .drinks .d i, .ln.scr, .ln.scr .sw {
+  font-family: var(--script); font-style: normal; font-weight: 400; letter-spacing: 0;
+}
+h1 em, h2 em, h3 em, .boardcta em, .crewcard .back .big em { font-size: 1.12em; line-height: 0.8; }
+.react-h .ln.scr { font-size: 1.15em; line-height: 0.95; padding-left: 0.4em; }
+.react-h .ch, .react-h .sw { display: inline-block; transition: transform 0.35s var(--ease), color 0.3s; }
+.pkg .sub { font-size: 30px; line-height: 1; }
+.cp-kind { font-size: clamp(22px, 2.6vw, 30px); opacity: 0.85; }
+.opt i { font-size: 24px; }
+.drinks .d i { font-size: 26px; }
+.cp-line { font-family: var(--sans); font-weight: 800; letter-spacing: -0.02em; }
+.cp-line em { font-size: 1.2em; font-weight: 400; }
+.boardcta p { font-size: clamp(34px, 5vw, 64px); }
+.qq { font-size: clamp(40px, 6.4vw, 84px); }
+.ft .cols b, .next b, .sum h4, .crewcard h4, .rq .top b, .kc-top b, .drawer header b, .cal header b, .done .next b { font-family: var(--sans); font-weight: 900; letter-spacing: -0.03em; }
+.curve text { font-family: var(--black); font-style: normal; font-weight: 700; font-size: 44px; }
+.pourtext text { font-family: var(--black); font-weight: 800; letter-spacing: -1px; font-size: 150px; }
+.pourtext text.it { font-family: var(--script); font-style: normal; font-weight: 400; font-size: 150px; }
+
+/* Numbers and dates in pixel type, like a receipt or a game counter */
+.counter output, .ticket b, .dt, .kdt, .upnext .dt, .rq .dt, .dd b, .dt small, .ticket small { font-family: var(--pixel); font-weight: 500; letter-spacing: 0; }
+.counter output { font-size: 104px; }
+
+/* Order-ticket buttons instead of pills */
+.btn { border-radius: 6px; font-family: var(--pixel); font-weight: 500; font-size: 17px; letter-spacing: 0.01em; box-shadow: 4px 4px 0 var(--hot); transition: transform 0.2s var(--ease), box-shadow 0.2s var(--ease), translate 0.3s var(--ease); }
+.btn:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--hot); }
+.btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--hot); }
+.btn[disabled] { box-shadow: none; }
+.btn .ar { font-family: var(--sans); }
+.hdr .btn { box-shadow: 3px 3px 0 var(--hot); }
+.nav .back, .bar .bk, .soundbtn, .viewtoggle button, .cp-modes button, .textback, .chips button, .filters button { font-family: var(--pixel); font-weight: 500; border-radius: 6px; }
+.viewtoggle, .cp-modes { border-radius: 8px; }
+.txt { font-family: var(--pixel); font-weight: 500; }
+
+/* Printed-matter corners */
+.pkg, .scene, .fr { border-radius: 6px; }
+.pkg .cap { border-radius: 0; border-top: 2px solid var(--ink); }
+.cal, .counter, .craft, .in, .review, .sum, .bubblewrap, .qa button, .diorama, .ct-string, .col, .kcard, .drawer, .crewcard .face, .tray button { border-radius: 8px; }
+.kcard { border: 1.5px solid var(--ink); }
+.in { border: 2px solid transparent; }
+.crewcard .front { box-shadow: 0 0 0 2px var(--ink), 8px 8px 0 var(--ink); }
+.crewcard .back { box-shadow: 8px 8px 0 var(--hot); }
+.qa button { border: 2px solid var(--ink); background: #fff; }
+.qa button:hover { box-shadow: 4px 4px 0 var(--hot); }
+
+/* Real photos inside package panels */
+.scene.real img { filter: saturate(1.05) contrast(1.02); }
+.pkg .price { font-size: 14px; }
+
+/* Crew ID details, as on aotpcafe.com */
+.cc-logo { width: 74px; aspect-ratio: 353 / 166; background: var(--ink); -webkit-mask: url(/aotp/logo-ink.png) center / contain no-repeat; mask: url(/aotp/logo-ink.png) center / contain no-repeat; }
+.cc-id { display: flex; justify-content: space-between; align-items: center; gap: 10px; font: 500 12px/1 var(--pixel); border-top: 1.5px solid var(--ink); border-bottom: 1.5px solid var(--ink); padding: 7px 0; }
+.cc-id .bars { letter-spacing: -1px; font-size: 15px; }
+.cc-status { margin: -6px 0 0; font: 500 13px/1 var(--pixel); }
+.cc-status b { font-weight: 500; background: var(--ink); color: var(--pink); padding: 3px 6px; border-radius: 4px; margin-left: 6px; }
+.crewcard h4 { font-size: 28px; }
+
+/* Calmer, more editorial section rhythm */
+.ways .intro h2 { font-size: clamp(64px, 13vw, 150px); }
+.req .head h2, .crewpick .cp-head h2, .craftsec h2 { line-height: 0.92; }
+.hero h1 { line-height: 0.9; }
+.hero .sub { font-size: 19px; }

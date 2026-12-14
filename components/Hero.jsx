@@ -58,7 +58,6 @@ export default function Hero({ heroBg }) {
       {heroBg ? <Scene id="hero-bg" available className="bg" eager /> : null}
       <PhysicsHero avoidRef={copyRef} />
       <div className="wrap copy"><div className="copyin" ref={copyRef}>
-        <span className="sticker">Events + catering · Tampa</span>
         <ReactiveHeadline lines={[{ text: 'Your people.' }, { text: 'Our cups.', italic: true }]} />
         <p className="sub">Showers, launches, girls' nights, brand days. Pick your way in and the crew writes back within two days. No deposit to put it in.</p>
         <div className="row">

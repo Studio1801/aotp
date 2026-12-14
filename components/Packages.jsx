@@ -61,7 +61,6 @@ export default function Packages({ gen, onPick }) {
       <div className="pin">
         <div className="track" ref={track}>
           <div className="intro">
-            <span className="sticker" style={{ alignSelf: 'flex-start' }}>Five ways in</span>
             <Split>Pick your <em>way in</em></Split>
             <p>Every way in gets a real reply from the crew. Tap one and the request starts with it picked.</p>
             <span className="hint" aria-hidden="true">Keep scrolling, we're on the Highway <span>→</span></span>

@@ -37,7 +37,6 @@ export default function CrewPicker({ crew, onCrew, onGo }) {
     <section className={`crewpick ${crew || 'none'}`} id="crew" aria-label="Whose energy is it">
       <div className="wrap">
         <div className="cp-head rise">
-          <span className="sticker">Three at the table</span>
           <Split>Are you a Raury, a Cottyn <em>or a Whyspr?</em></Split>
           <div className="cp-modes" role="group" aria-label="How to pick">
             <button type="button" aria-pressed={mode === 'pick'} onClick={() => setMode('pick')}>Just pick</button>

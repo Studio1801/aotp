@@ -1,4 +1,4 @@
-import { sceneById } from '../lib/scenes.js';
+import { sceneById, REAL_FALLBACK } from '../lib/scenes.js';
 import { asset } from '../lib/links.js';
 
 // Shows a generated concept scene, or a labeled placeholder until
@@ -9,6 +9,14 @@ export default function Scene({ id, available, className = '', icon = 'px-cottyn
     return (
       <div className={`scene ${className}`}>
         <img src={asset(`/generated/${s.file}`)} alt={s.alt} loading={eager ? 'eager' : 'lazy'} />
+      </div>
+    );
+  }
+  const real = REAL_FALLBACK[id];
+  if (real) {
+    return (
+      <div className={`scene real ${className}`}>
+        <img src={asset(real.src)} alt={real.alt} loading={eager ? 'eager' : 'lazy'} />
       </div>
     );
   }

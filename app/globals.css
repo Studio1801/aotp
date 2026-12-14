@@ -6,7 +6,10 @@
   --mute: #6d4650;
   --line: rgba(26, 17, 20, 0.14);
   --orange: #f08a2c;        /* Raury */
-  --serif: var(--font-serif), 'Fraunces', Georgia, serif;
+  --serif: var(--font-sans), 'Hanken Grotesk', system-ui, sans-serif; /* mid-size titles: clean, heavy sans */
+  --black: var(--font-black), 'Grenze Gotisch', 'Old English Text MT', serif; /* display, from the wordmark's "tp" */
+  --script: var(--font-script), 'Pinyon Script', 'Snell Roundhand', 'Apple Chancery', cursive; /* emphasis, from the wordmark's "A" */
+  --hot: #ff4f86;
   --sans: var(--font-sans), 'Hanken Grotesk', system-ui, sans-serif;
   --pixel: var(--font-pixel), 'Pixelify Sans', ui-monospace, monospace;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -14,8 +17,7 @@
 }
 * { box-sizing: border-box; min-width: 0; }
 html { scroll-behavior: smooth; overflow-x: clip; scroll-padding-top: 72px; }
-body { margin: 0; background: var(--pink); color: var(--ink); font: 16px/1.55 var(--sans); overflow-x: clip; -webkit-font-smoothing: antialiased; font-variation-settings: 'SOFT' 100, 'WONK' 0, 'opsz' 72; }
-em, i { font-variation-settings: 'SOFT' 100, 'WONK' 1, 'opsz' 72; }
+body { margin: 0; background: var(--pink); color: var(--ink); font: 16px/1.55 var(--sans); overflow-x: clip; -webkit-font-smoothing: antialiased; }
 img { display: block; max-width: 100%; }
 button, input, textarea, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
