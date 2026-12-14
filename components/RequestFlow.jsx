@@ -6,6 +6,7 @@ import { asset, BOARD_HREF } from '../lib/links.js';
 import usePrefersReducedMotion from './usePrefersReducedMotion.js';
 import { sound } from '../lib/sound.js';
 import { beadsToText } from './CraftTable.jsx';
+import Room3D from './Room3D.jsx';
 import Split from './Split.jsx';
 
 const EMPTY = { pkg: null, date: null, city: '', guests: 20, occasion: '', vision: '', craft: false, name: '', phone: '', email: '' };
@@ -65,37 +66,18 @@ const ICONS = ['raury', 'cottyn', 'whyspr'];
 
 // A live mini event that builds as you answer: the scene, a date ticket,
 // a pixel crowd that grows with the guest count, the craft table, her energy.
-function Diorama({ f, gen, crew, beads }) {
-  const crowdRef = useRef(null);
-  // The pixel crowd shuffles away from the cursor.
-  const scatter = (e) => {
-    if (e.pointerType !== 'mouse' || !crowdRef.current) return;
-    crowdRef.current.querySelectorAll('.px').forEach((n) => {
-      const r = n.getBoundingClientRect(), dx = r.left + r.width / 2 - e.clientX, dy = r.top + r.height / 2 - e.clientY, d = Math.hypot(dx, dy);
-      const k = Math.max(0, 1 - d / 70);
-      n.style.translate = k ? `${((dx / (d || 1)) * k * 18).toFixed(1)}px ${((dy / (d || 1)) * k * 14 - k * 6).toFixed(1)}px` : '';
-    });
-  };
-  const calm = () => crowdRef.current?.querySelectorAll('.px').forEach((n) => { n.style.translate = ''; });
+function Diorama({ f, crew, beads }) {
   const p = f.pkg && pkgById(f.pkg);
   const per = f.guests > 60 ? Math.ceil(f.guests / 60) : 1;
-  const n = Math.ceil(f.guests / per);
   const d = f.date ? parseIso(f.date) : null;
   return (
-    <div className={`diorama${p ? ' has' : ''}`} onPointerMove={scatter} onPointerLeave={calm}>
-      {p ? <Scene id={p.scene} available={gen[p.scene]} className="dio-bg" /> : <div className="dio-empty">Pick a way in and watch it build</div>}
+    <div className={`diorama${p ? ' has' : ''}`}>
+      <Room3D guests={f.guests} craft={f.craft} crew={crew} hasPkg={!!p} />
       {d ? (
         <div className="ticket" key={f.date}><small>{MON[d.getMonth()]}</small><b>{d.getDate()}</b><small>{DOW[d.getDay()]}</small></div>
       ) : null}
-      {crew ? <img className="dio-host" key={crew} src={asset(`/aotp/${crew}.webp`)} alt="" /> : null}
-      {f.craft ? <div className="dio-table" aria-hidden="true"><span>Craft table</span></div> : null}
       {f.craft && beads.length ? <div className="dio-beads" aria-hidden="true">{beads.slice(0, 12).map((b, i) => <i key={i} className={b.t === 'l' ? 'l' : 'c'}>{b.t === 'l' ? b.c : b.c === 'star' ? '★' : '♥'}</i>)}</div> : null}
-      <div className="crowd" aria-hidden="true" ref={crowdRef}>
-        {Array.from({ length: n }, (_, i) => (
-          <span key={i} className="px" style={{ '--m': `url(${asset(`/aotp/px-${ICONS[i % 3]}.png`)})`, animationDelay: `${Math.min(i, 30) * 12}ms` }} />
-        ))}
-      </div>
-      <span className="dio-count">{f.guests} guests{per > 1 ? ` · each icon is ${per}` : ''}</span>
+      {p ? <span className="dio-count">{p.name} · {f.guests} guests{per > 1 ? ` · each is ${per}` : ''}</span> : null}
     </div>
   );
 }
@@ -107,7 +89,7 @@ function CrewCard({ f, gen, reached, done, refId, crew, beads }) {
   const card = useRef(null);
   const row = (label, v) => <><dt>{label}</dt><dd className={v ? '' : 'empty'}>{v || 'Not yet'}</dd></>;
   const move = (e) => {
-    if (e.pointerType !== 'mouse') return;
+    if (e.pointerType !== 'mouse' || e.target.closest('.room3d')) return;
     const r = card.current.getBoundingClientRect();
     card.current.style.setProperty('--ty', `${(((e.clientX - r.left) / r.width) - 0.5) * 14}deg`);
     card.current.style.setProperty('--tx', `${(0.5 - (e.clientY - r.top) / r.height) * 10}deg`);
@@ -121,7 +103,7 @@ function CrewCard({ f, gen, reached, done, refId, crew, beads }) {
             <span>Crew member</span>
             <img src={asset('/aotp/logo.png')} alt="AOTP Café" />
           </div>
-          <Diorama f={f} gen={gen} crew={crew} beads={beads} />
+          <Diorama f={f} crew={crew} beads={beads} />
           <h4>{f.name.trim() || 'Your request'}</h4>
           <dl>
             {row('Way in', p ? `${p.name} · ${p.price}` : '')}

@@ -11,6 +11,24 @@ export default function Hero({ heroBg }) {
   const path = useRef(null);
   const copyRef = useRef(null);
   const reduced = usePrefersReducedMotion();
+  const heroRef = useRef(null);
+
+  // Scroll-out choreography: the copy lifts, shrinks and fades as the hero leaves.
+  useEffect(() => {
+    if (reduced) return;
+    const el = heroRef.current;
+    let raf = 0;
+    const on = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        const p = Math.min(1, Math.max(0, scrollY / (el.offsetHeight * 0.85)));
+        el.style.setProperty('--out', p.toFixed(3));
+      });
+    };
+    on();
+    addEventListener('scroll', on, { passive: true });
+    return () => { removeEventListener('scroll', on); cancelAnimationFrame(raf); };
+  }, [reduced]);
 
   // Curved marquee: speeds up with scroll velocity and follows scroll direction.
   useEffect(() => {
@@ -36,7 +54,7 @@ export default function Hero({ heroBg }) {
   }, [reduced]);
 
   return (
-    <section className="hero" id="top">
+    <section className="hero" id="top" ref={heroRef}>
       {heroBg ? <Scene id="hero-bg" available className="bg" eager /> : null}
       <PhysicsHero avoidRef={copyRef} />
       <div className="wrap copy"><div className="copyin" ref={copyRef}>
@@ -50,7 +68,7 @@ export default function Hero({ heroBg }) {
         <p className="hint-grab" aria-hidden="true">Psst. Grab the crew. Throw the drinks. Scroll to shake.</p>
       </div></div>
       <svg className="curve" viewBox="0 0 1200 190" preserveAspectRatio="none" aria-hidden="true">
-        <path id="wave" d="M-60,150 C180,40 430,30 640,110 S1030,190 1260,80" fill="none" stroke="#1a1114" strokeWidth="64" />
+        <path id="wave" d="M-60,150 C180,40 430,30 640,110 S1030,190 1260,80" fill="none" style={{ stroke: 'var(--ink)' }} strokeWidth="64" />
         <text dy="13"><textPath ref={path} href="#wave">{LINE.repeat(4)}</textPath></text>
       </svg>
     </section>
