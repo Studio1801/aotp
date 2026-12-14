@@ -1,7 +1,7 @@
-import { Bodoni_Moda, Hanken_Grotesk, Pixelify_Sans } from 'next/font/google';
+import { Fraunces, Hanken_Grotesk, Pixelify_Sans } from 'next/font/google';
 import './globals.css';
 
-const serif = Bodoni_Moda({ subsets: ['latin'], style: ['normal', 'italic'], axes: ['opsz'], variable: '--font-serif', display: 'swap' });
+const serif = Fraunces({ subsets: ['latin'], style: ['normal', 'italic'], axes: ['opsz', 'SOFT', 'WONK'], variable: '--font-serif', display: 'swap' });
 const sans = Hanken_Grotesk({ subsets: ['latin'], weight: ['400', '500', '600', '700'], variable: '--font-sans', display: 'swap' });
 const pixel = Pixelify_Sans({ subsets: ['latin'], weight: ['500', '700'], variable: '--font-pixel', display: 'swap' });
 
