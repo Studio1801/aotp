@@ -8,6 +8,8 @@ const withDates = SAMPLE_REQUESTS.map(({ inDays, ...r }) => ({ ...r, date: plusD
 export default function Board() {
   const [rows, setRows] = useState(withDates);
   const [filter, setFilter] = useState('All');
+  const [view, setView] = useState('board');
+  const [over, setOver] = useState(null);
 
   // Requests sent from the form in this browser show up at the top as New.
   useEffect(() => {
@@ -50,13 +52,53 @@ export default function Board() {
         </div>
       </section>
       <div className="wrap">
-        <div className="filters" role="group" aria-label="Filter by status">
+        <div className="filters" role="group" aria-label="Filter by status" hidden={view === 'board'}>
           {['All', ...STATUSES].map((s) => (
             <button key={s} type="button" aria-pressed={filter === s} onClick={() => setFilter(s)}>{s}<em>{count(s)}</em></button>
           ))}
         </div>
-        <p className="samplenote">Sample requests for the mockup. Names, numbers and emails are made up.</p>
-        <ul className="rows">
+        <div className="viewtoggle" role="group" aria-label="View">
+          <button type="button" aria-pressed={view === 'board'} onClick={() => setView('board')}>Columns</button>
+          <button type="button" aria-pressed={view === 'list'} onClick={() => setView('list')}>List</button>
+        </div>
+        <p className="samplenote">Sample requests for the mockup. Names, numbers and emails are made up. Drag a card to move it along.</p>
+        {view === 'board' ? (
+          <div className="kanban">
+            {STATUSES.map((s) => {
+              const col = rows.filter((r) => r.status === s).sort((a, b) => a.date.localeCompare(b.date));
+              return (
+                <section
+                  key={s}
+                  className={`col${over === s ? ' over' : ''}`}
+                  aria-label={`${s}, ${col.length}`}
+                  onDragOver={(e) => { e.preventDefault(); setOver(s); }}
+                  onDragLeave={() => setOver((o) => (o === s ? null : o))}
+                  onDrop={(e) => { e.preventDefault(); setOver(null); const id = e.dataTransfer.getData('text/plain'); if (id) setStatus(id, s); }}
+                >
+                  <header><b>{s}</b><em>{col.length}</em></header>
+                  {col.map((r) => (
+                    <article
+                      key={r.id}
+                      className={`kcard${r.fresh ? ' fresh' : ''}`}
+                      draggable
+                      data-cursor="Drag it"
+                      data-cursor-kind="grab"
+                      onDragStart={(e) => { e.dataTransfer.setData('text/plain', r.id); e.dataTransfer.effectAllowed = 'move'; e.currentTarget.classList.add('lift'); }}
+                      onDragEnd={(e) => e.currentTarget.classList.remove('lift')}
+                    >
+                      <div className="kc-top"><Dt iso={r.date} cls="kdt" /><div><b>{r.name}</b><span>{r.occasion}</span></div></div>
+                      <div className="meta"><span>{pkgById(r.pkg).name}</span><span>{r.guests} guests</span></div>
+                      <div className="ct">{r.phone || r.email}</div>
+                      <Sel r={r} className="mini" />
+                    </article>
+                  ))}
+                  {!col.length ? <p className="empty">Drop one here</p> : null}
+                </section>
+              );
+            })}
+          </div>
+        ) : null}
+        <ul className="rows" hidden={view === 'board'}>
           {shown.length ? shown.map((r) => (
             <li key={r.id} className={`rq${r.fresh ? ' fresh' : ''}`}>
               <Dt iso={r.date} />

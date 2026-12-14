@@ -57,31 +57,89 @@ function Calendar({ value, onPick }) {
   );
 }
 
-function Summary({ f, gen }) {
+const STAMP_LABELS = ['Way in', 'Date', 'Crowd', 'Vision', 'You', 'Sent'];
+
+// The live summary is their real Crew Card: a stamp per step, tilts with the
+// cursor, and flips over when the request goes in.
+function CrewCard({ f, gen, reached, done, refId, crew }) {
   const p = f.pkg && pkgById(f.pkg);
+  const card = useRef(null);
   const row = (label, v) => <><dt>{label}</dt><dd className={v ? '' : 'empty'}>{v || 'Not yet'}</dd></>;
+  const move = (e) => {
+    if (e.pointerType !== 'mouse') return;
+    const r = card.current.getBoundingClientRect();
+    card.current.style.setProperty('--ty', `${(((e.clientX - r.left) / r.width) - 0.5) * 14}deg`);
+    card.current.style.setProperty('--tx', `${(0.5 - (e.clientY - r.top) / r.height) * 10}deg`);
+  };
+  const leave = () => { card.current.style.setProperty('--ty', '0deg'); card.current.style.setProperty('--tx', '0deg'); };
   return (
-    <aside className="sum" aria-label="Your request so far">
-      {p ? <div className="thumb"><Scene id={p.scene} available={gen[p.scene]} /></div> : null}
-      <h4>Your request</h4>
-      <dl>
-        {row('Way in', p ? `${p.name} · ${p.price}` : '')}
-        {row('Date', f.date ? fmtDate(f.date) + (f.city ? ` · ${f.city}` : '') : '')}
-        {row('Guests', `${f.guests}${f.occasion ? ` · ${f.occasion}` : ''}`)}
-        {row('Extras', f.craft ? 'Craft table' : '')}
-        {row('Reply to', f.name ? [f.name, f.phone || f.email].filter(Boolean).join(' · ') : '')}
-      </dl>
-      <p className="note">No deposit here. The crew quotes it to the vision and writes back within two days.</p>
+    <aside className="cardwrap" aria-label="Your request so far">
+      <div className={`crewcard${done ? ' flipped' : ''}`} ref={card} onPointerMove={move} onPointerLeave={leave}>
+        <div className="face front">
+          <div className="cc-top">
+            <span>Crew member</span>
+            <img src={asset('/aotp/logo.png')} alt="AOTP Café" />
+          </div>
+          {p ? <div className="thumb"><Scene id={p.scene} available={gen[p.scene]} /></div> : null}
+          <h4>{f.name.trim() || 'Your request'}</h4>
+          <dl>
+            {row('Way in', p ? `${p.name} · ${p.price}` : '')}
+            {row('Date', f.date ? fmtDate(f.date) + (f.city ? ` · ${f.city}` : '') : '')}
+            {row('Guests', `${f.guests}${f.occasion ? ` · ${f.occasion}` : ''}`)}
+            {row('Energy', crew ? crew[0].toUpperCase() + crew.slice(1) : '')}
+            {row('Extras', f.craft ? 'Craft table' : '')}
+          </dl>
+          <ol className="stamps" aria-label={`${Math.min(reached, 6)} of 6 steps stamped`}>
+            {STAMP_LABELS.map((l, i) => (
+              <li key={l} className={i < reached ? 'got' : ''} title={l}><span className="px" style={{ '--m': `url(${asset(`/aotp/px-${['raury', 'cottyn', 'whyspr'][i % 3]}.png`)})` }} /></li>
+            ))}
+          </ol>
+          <p className="note">{reached >= 6 ? 'All six stamps. It\u2019s in.' : `${6 - Math.min(reached, 6)} stamps to send it. No deposit here.`}</p>
+        </div>
+        <div className="face back">
+          <span className="cc-top"><span>Request</span><b>{refId}</b></span>
+          <p className="big">It&apos;s <em>in.</em></p>
+          <p className="note">The crew writes back within two days. Need it sooner? (813) 586-3085.</p>
+        </div>
+      </div>
     </aside>
   );
 }
 
-export default function RequestFlow({ gen, preset }) {
+function burst(from) {
+  if (!from || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const r = from.getBoundingClientRect();
+  const icons = ['px-raury', 'px-cottyn', 'px-whyspr'];
+  const colors = ['#1a1114', '#f08a2c', '#ff8fa3', '#fff7f8'];
+  for (let i = 0; i < 42; i++) {
+    const s = document.createElement('span');
+    s.className = 'confetti';
+    s.style.left = `${r.left + r.width / 2}px`;
+    s.style.top = `${r.top + r.height / 3}px`;
+    s.style.background = colors[i % colors.length];
+    s.style.setProperty('--m', `url(${asset(`/aotp/${icons[i % 3]}.png`)})`);
+    document.body.appendChild(s);
+    const a = Math.random() * Math.PI * 2, v = 160 + Math.random() * 320;
+    const dx = Math.cos(a) * v, dy = Math.sin(a) * v - 180;
+    s.animate(
+      [
+        { transform: 'translate(-50%,-50%) scale(.4) rotate(0deg)', opacity: 1 },
+        { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(1) rotate(${(Math.random() - 0.5) * 540}deg)`, opacity: 1, offset: 0.6 },
+        { transform: `translate(calc(-50% + ${dx * 1.15}px), calc(-50% + ${dy + 340}px)) scale(.9) rotate(${(Math.random() - 0.5) * 720}deg)`, opacity: 0 },
+      ],
+      { duration: 1500 + Math.random() * 700, easing: 'cubic-bezier(.2,.7,.3,1)' }
+    ).onfinish = () => s.remove();
+  }
+}
+
+export default function RequestFlow({ gen, preset, crew }) {
   const reduced = usePrefersReducedMotion();
   const [f, setF] = useState(EMPTY);
   const [step, setStep] = useState(0);
   const [dir, setDir] = useState(1);
   const [ref, setRef] = useState('');
+  const [reached, setReached] = useState(0);
+  const cardRef = useRef(null);
   const top = useRef(null);
   const set = (k) => (e) => setF((s) => ({ ...s, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }));
   const guestsShown = useCountUp(f.guests, reduced);
@@ -89,6 +147,7 @@ export default function RequestFlow({ gen, preset }) {
   const go = (i, d = 1) => {
     setDir(d);
     setStep(i);
+    setReached((r) => Math.max(r, i));
     const el = top.current;
     if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' });
   };
@@ -99,6 +158,7 @@ export default function RequestFlow({ gen, preset }) {
     setF((s) => ({ ...s, pkg: preset.id }));
     setDir(1);
     setStep(1);
+    setReached((r) => Math.max(r, 1));
     document.getElementById('request')?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [preset]);
@@ -115,13 +175,14 @@ export default function RequestFlow({ gen, preset }) {
   const submit = () => {
     const t = todayLocal();
     const id = `AOTP-${String(t.getMonth() + 1).padStart(2, '0')}${String(t.getDate()).padStart(2, '0')}-${Math.floor(Math.random() * 90 + 10)}`;
-    const rec = { id, name: f.name.trim(), occasion: f.occasion || 'Event request', pkg: f.pkg, date: f.date, guests: f.guests, city: f.city || 'Tampa', phone: f.phone, email: f.email, vision: (f.vision || 'No notes yet.') + (f.craft ? ' Wants the craft table.' : ''), status: 'New', fresh: true };
+    const rec = { id, name: f.name.trim(), occasion: f.occasion || 'Event request', pkg: f.pkg, date: f.date, guests: f.guests, city: f.city || 'Tampa', phone: f.phone, email: f.email, vision: (f.vision || 'No notes yet.') + (f.craft ? ' Wants the craft table.' : '') + (crew ? ` ${crew[0].toUpperCase() + crew.slice(1)} energy.` : ''), status: 'New', fresh: true, crew: crew || null };
     try {
       const list = JSON.parse(localStorage.getItem(STORE_KEY) || '[]');
       localStorage.setItem(STORE_KEY, JSON.stringify([rec, ...list].slice(0, 20)));
     } catch { /* storage can be off; the confirmation still shows */ }
     setRef(id);
     go(6, 1);
+    setTimeout(() => burst(cardRef.current), 380);
   };
 
   const p = f.pkg && pkgById(f.pkg);
@@ -178,6 +239,16 @@ export default function RequestFlow({ gen, preset }) {
                   <output aria-live="polite" aria-label={`${f.guests} guests`}>{guestsShown}</output>
                   <button type="button" aria-label="More guests" onClick={() => setF((s) => ({ ...s, guests: s.guests + (s.guests >= 20 ? 5 : 1) }))}>+</button>
                 </div>
+                <input
+                  className="range"
+                  type="range"
+                  min="1"
+                  max="150"
+                  value={f.guests}
+                  aria-label="Guest count"
+                  style={{ '--fill': `${(f.guests / 150) * 100}%` }}
+                  onChange={(e) => setF((s) => ({ ...s, guests: Number(e.target.value) }))}
+                />
                 <div className="chips">
                   {PRESETS.map((g) => <button key={g} type="button" aria-pressed={f.guests === g} onClick={() => setF((s) => ({ ...s, guests: g }))}>{g}{g === 100 ? '+' : ''}</button>)}
                 </div>
@@ -246,7 +317,7 @@ export default function RequestFlow({ gen, preset }) {
                 </div>
                 <div className="row" style={{ display: 'flex', gap: 18, flexWrap: 'wrap', alignItems: 'center' }}>
                   <a className="btn" href={BOARD_HREF}>See what Jas sees <span className="ar" aria-hidden="true">→</span></a>
-                  <button type="button" className="txt" onClick={() => { setF(EMPTY); go(0, -1); }}>Start another</button>
+                  <button type="button" className="txt" onClick={() => { setF(EMPTY); setReached(0); go(0, -1); }}>Start another</button>
                 </div>
               </div>
             )}
@@ -260,7 +331,7 @@ export default function RequestFlow({ gen, preset }) {
               </div>
             )}
           </div>
-          <Summary f={f} gen={gen} />
+          <div ref={cardRef}><CrewCard f={f} gen={gen} reached={step === 6 ? 6 : reached} done={step === 6} refId={ref} crew={crew} /></div>
         </div>
       </div>
     </section>
