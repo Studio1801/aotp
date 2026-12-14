@@ -1,0 +1,24 @@
+{
+  "name": "aotp-events-concept",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "generate": "node scripts/generate-images.mjs",
+    "generate:force": "node scripts/generate-images.mjs --force",
+    "prebuild": "node scripts/generate-images.mjs",
+    "build": "next build",
+    "start": "next start"
+  },
+  "dependencies": {
+    "next": "^15.5.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "ai": "^5.0.0",
+    "sharp": "^0.34.0"
+  },
+  "engines": { "node": ">=20" }
+}

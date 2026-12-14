@@ -1,0 +1,268 @@
+'use client';
+import { useEffect, useRef, useState } from 'react';
+import Scene from './Scene.jsx';
+import { PACKAGES, pkgById, MONTHS, DOW, todayLocal, toIso, fmtDate, STORE_KEY } from '../lib/data.js';
+import { asset, BOARD_HREF } from '../lib/links.js';
+import usePrefersReducedMotion from './usePrefersReducedMotion.js';
+
+const EMPTY = { pkg: null, date: null, city: '', guests: 20, occasion: '', vision: '', craft: false, name: '', phone: '', email: '' };
+const PRESETS = [10, 25, 50, 100];
+const NEXT_LABEL = ['Next', 'Next', 'Next', 'Next', 'Review it', 'Put your order in'];
+
+function useCountUp(target, reduced) {
+  const [shown, setShown] = useState(target);
+  const from = useRef(target);
+  useEffect(() => {
+    if (reduced) { setShown(target); from.current = target; return; }
+    const start = performance.now(), a = from.current, dur = 520;
+    let raf = 0;
+    const tick = (t) => {
+      const k = Math.min(1, (t - start) / dur), e = 1 - Math.pow(1 - k, 3);
+      const v = Math.round(a + (target - a) * e);
+      setShown(v);
+      from.current = v;
+      if (k < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [target, reduced]);
+  return shown;
+}
+
+function Calendar({ value, onPick }) {
+  const today = todayLocal();
+  const [m, setM] = useState(() => new Date(today.getFullYear(), today.getMonth(), 1));
+  const first = m.getDay(), days = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate();
+  const atStart = m <= new Date(today.getFullYear(), today.getMonth(), 1);
+  const cells = [];
+  for (let i = 1; i <= days; i++) {
+    const d = new Date(m.getFullYear(), m.getMonth(), i), k = toIso(d);
+    cells.push(
+      <button key={k} type="button" disabled={d <= today} className={+d === +today ? 'today' : ''} aria-pressed={value === k} aria-label={fmtDate(k)} onClick={() => onPick(k)}>{i}</button>
+    );
+  }
+  return (
+    <div className="cal">
+      <header>
+        <button type="button" aria-label="Previous month" disabled={atStart} onClick={() => setM(new Date(m.getFullYear(), m.getMonth() - 1, 1))}>←</button>
+        <b>{MONTHS[m.getMonth()]} {m.getFullYear()}</b>
+        <button type="button" aria-label="Next month" onClick={() => setM(new Date(m.getFullYear(), m.getMonth() + 1, 1))}>→</button>
+      </header>
+      <div className="days">
+        {DOW.map((d) => <span key={d} className="dw" aria-hidden="true">{d[0]}</span>)}
+        {Array.from({ length: first }, (_, i) => <span key={`b${i}`} />)}
+        {cells}
+      </div>
+    </div>
+  );
+}
+
+function Summary({ f, gen }) {
+  const p = f.pkg && pkgById(f.pkg);
+  const row = (label, v) => <><dt>{label}</dt><dd className={v ? '' : 'empty'}>{v || 'Not yet'}</dd></>;
+  return (
+    <aside className="sum" aria-label="Your request so far">
+      {p ? <div className="thumb"><Scene id={p.scene} available={gen[p.scene]} /></div> : null}
+      <h4>Your request</h4>
+      <dl>
+        {row('Way in', p ? `${p.name} · ${p.price}` : '')}
+        {row('Date', f.date ? fmtDate(f.date) + (f.city ? ` · ${f.city}` : '') : '')}
+        {row('Guests', `${f.guests}${f.occasion ? ` · ${f.occasion}` : ''}`)}
+        {row('Extras', f.craft ? 'Craft table' : '')}
+        {row('Reply to', f.name ? [f.name, f.phone || f.email].filter(Boolean).join(' · ') : '')}
+      </dl>
+      <p className="note">No deposit here. The crew quotes it to the vision and writes back within two days.</p>
+    </aside>
+  );
+}
+
+export default function RequestFlow({ gen, preset }) {
+  const reduced = usePrefersReducedMotion();
+  const [f, setF] = useState(EMPTY);
+  const [step, setStep] = useState(0);
+  const [dir, setDir] = useState(1);
+  const [ref, setRef] = useState('');
+  const top = useRef(null);
+  const set = (k) => (e) => setF((s) => ({ ...s, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }));
+  const guestsShown = useCountUp(f.guests, reduced);
+
+  const go = (i, d = 1) => {
+    setDir(d);
+    setStep(i);
+    const el = top.current;
+    if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' });
+  };
+
+  // A package scene was tapped: preselect it and move on to the date.
+  useEffect(() => {
+    if (!preset) return;
+    setF((s) => ({ ...s, pkg: preset.id }));
+    setDir(1);
+    setStep(1);
+    document.getElementById('request')?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [preset]);
+
+  const valid = [
+    !!f.pkg,
+    !!f.date,
+    f.guests > 0,
+    true,
+    !!(f.name.trim() && (f.phone.trim() || /\S+@\S+\.\S+/.test(f.email))),
+    true,
+  ][step] ?? true;
+
+  const submit = () => {
+    const t = todayLocal();
+    const id = `AOTP-${String(t.getMonth() + 1).padStart(2, '0')}${String(t.getDate()).padStart(2, '0')}-${Math.floor(Math.random() * 90 + 10)}`;
+    const rec = { id, name: f.name.trim(), occasion: f.occasion || 'Event request', pkg: f.pkg, date: f.date, guests: f.guests, city: f.city || 'Tampa', phone: f.phone, email: f.email, vision: (f.vision || 'No notes yet.') + (f.craft ? ' Wants the craft table.' : ''), status: 'New', fresh: true };
+    try {
+      const list = JSON.parse(localStorage.getItem(STORE_KEY) || '[]');
+      localStorage.setItem(STORE_KEY, JSON.stringify([rec, ...list].slice(0, 20)));
+    } catch { /* storage can be off; the confirmation still shows */ }
+    setRef(id);
+    go(6, 1);
+  };
+
+  const p = f.pkg && pkgById(f.pkg);
+  const cls = `step${dir < 0 ? ' back' : ''}`;
+
+  return (
+    <section className="req" id="request" aria-label="Event request">
+      <div className="wrap">
+        <div className="head rise">
+          <span className="sticker" style={{ justifySelf: 'start' }}>The request</span>
+          <h2>Put your <em>order in</em></h2>
+          <p>Six quick steps. No payment, no deposit. The crew writes back within two days.</p>
+        </div>
+        <div className="grid">
+          <div ref={top}>
+            <div className="bars" aria-hidden="true">{[0, 1, 2, 3, 4, 5].map((i) => <span key={i} className={i <= Math.min(step, 5) ? 'on' : ''} />)}</div>
+
+            {step === 0 && (
+              <div className={cls} key="s0">
+                <p className="stepno">Step 1 of 6</p>
+                <h3>Pick your <em>way in</em></h3>
+                <p className="lede">Quoted ones get priced to the vision.</p>
+                <ul className="opts">
+                  {PACKAGES.map((o) => (
+                    <li key={o.id}>
+                      <button type="button" className="opt" aria-pressed={f.pkg === o.id} onClick={() => setF((s) => ({ ...s, pkg: o.id }))}>
+                        <span><b>{o.name}</b><br /><i>{o.sub}</i></span>
+                        <span>{o.price}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {step === 1 && (
+              <div className={cls} key="s1">
+                <p className="stepno">Step 2 of 6</p>
+                <h3>Lock a <em>date</em></h3>
+                <p className="lede">{p ? `${p.name} it is. ` : ''}Pick the day. The crew confirms it's open when they write back.</p>
+                <Calendar value={f.date} onPick={(k) => setF((s) => ({ ...s, date: k }))} />
+                <label className="f" htmlFor="city">City</label>
+                <input className="in" id="city" placeholder="Tampa" autoComplete="address-level2" value={f.city} onChange={set('city')} />
+              </div>
+            )}
+
+            {step === 2 && (
+              <div className={cls} key="s2">
+                <p className="stepno">Step 3 of 6</p>
+                <h3>Who's <em>pulling up</em></h3>
+                <p className="lede">A rough head count is fine. Your crew, your call.</p>
+                <div className="counter">
+                  <button type="button" aria-label="Fewer guests" onClick={() => setF((s) => ({ ...s, guests: Math.max(1, s.guests - (s.guests > 20 ? 5 : 1)) }))}>−</button>
+                  <output aria-live="polite" aria-label={`${f.guests} guests`}>{guestsShown}</output>
+                  <button type="button" aria-label="More guests" onClick={() => setF((s) => ({ ...s, guests: s.guests + (s.guests >= 20 ? 5 : 1) }))}>+</button>
+                </div>
+                <div className="chips">
+                  {PRESETS.map((g) => <button key={g} type="button" aria-pressed={f.guests === g} onClick={() => setF((s) => ({ ...s, guests: g }))}>{g}{g === 100 ? '+' : ''}</button>)}
+                </div>
+                <label className="f" htmlFor="occ">Brand or occasion</label>
+                <input className="in" id="occ" placeholder="Her 30th. A launch. A shower." value={f.occasion} onChange={set('occasion')} />
+              </div>
+            )}
+
+            {step === 3 && (
+              <div className={cls} key="s3">
+                <p className="stepno">Step 4 of 6</p>
+                <h3>Tell us <em>the vision</em></h3>
+                <p className="lede">Colors, the vibe, the drinks you're dreaming of. The more you say, the faster we quote.</p>
+                <label className="f" htmlFor="vision">The vision</label>
+                <textarea className="in" id="vision" placeholder="Pink everything, Cottyn's Leite Ninho Matcha for the whole table, photos at 4." value={f.vision} onChange={set('vision')} />
+                <label className="craft" htmlFor="craft">
+                  <img src={asset('/aotp/craft-table.jpg')} alt="" />
+                  <span><b>Add the craft table</b><small>Your guests customize the pieces right there. It goes on your quote.</small></span>
+                  <input type="checkbox" className="sw" id="craft" checked={f.craft} onChange={set('craft')} />
+                </label>
+              </div>
+            )}
+
+            {step === 4 && (
+              <div className={cls} key="s4">
+                <p className="stepno">Step 5 of 6</p>
+                <h3>Where do we <em>write back</em></h3>
+                <p className="lede">Text is fastest. Phone or email, one is enough.</p>
+                <label className="f" htmlFor="nm">Name</label>
+                <input className="in" id="nm" autoComplete="name" value={f.name} onChange={set('name')} />
+                <label className="f" htmlFor="ph">Phone</label>
+                <input className="in" id="ph" type="tel" placeholder="So we can text you back" autoComplete="tel" value={f.phone} onChange={set('phone')} />
+                <label className="f" htmlFor="em">Email</label>
+                <input className="in" id="em" type="email" autoComplete="email" value={f.email} onChange={set('email')} />
+              </div>
+            )}
+
+            {step === 5 && (
+              <div className={cls} key="s5">
+                <p className="stepno">Step 6 of 6</p>
+                <h3>Look it <em>over</em></h3>
+                <p className="lede">Tap change on anything that's off.</p>
+                <ul className="review">
+                  {[
+                    ['Way in', p ? p.name : '', 0],
+                    ['Date', f.date ? fmtDate(f.date) + (f.city ? ` · ${f.city}` : '') : '', 1],
+                    ['Guests', `${f.guests}${f.occasion ? ` · ${f.occasion}` : ''}`, 2],
+                    ['Vision', (f.vision || "Nothing yet. We'll ask.") + (f.craft ? ' · Craft table added' : ''), 3],
+                    ['You', [f.name, f.phone, f.email].filter(Boolean).join(' · '), 4],
+                  ].map(([l, v, to]) => (
+                    <li key={l}><span>{l}</span><b>{v}</b><button type="button" onClick={() => go(to, -1)}>Change</button></li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {step === 6 && (
+              <div className={`${cls} done`} key="s6">
+                <span className="px" style={{ '--m': `url(${asset('/aotp/px-whyspr.png')})` }} aria-hidden="true" />
+                <h3>It's <em>in.</em></h3>
+                <span className="sticker">Request {ref}</span>
+                <p className="lede" style={{ marginTop: 18 }}>{p?.name} on {f.date && fmtDate(f.date)} for {f.guests}. Thanks, {f.name.trim().split(' ')[0]}. Welcome to the crew.</p>
+                <div className="next">
+                  <div><b>Within two days</b>The crew texts or emails you back with availability and your quote.</div>
+                  <div><b>Need it sooner?</b>Call or text (813) 586-3085.</div>
+                </div>
+                <div className="row" style={{ display: 'flex', gap: 18, flexWrap: 'wrap', alignItems: 'center' }}>
+                  <a className="btn" href={BOARD_HREF}>See what Jas sees <span className="ar" aria-hidden="true">→</span></a>
+                  <button type="button" className="txt" onClick={() => { setF(EMPTY); go(0, -1); }}>Start another</button>
+                </div>
+              </div>
+            )}
+
+            {step < 6 && (
+              <div className="nav">
+                {step > 0 ? <button type="button" className="back" onClick={() => go(step - 1, -1)}>Back</button> : null}
+                <button type="button" className="btn" disabled={!valid} onClick={() => (step === 5 ? submit() : go(step + 1, 1))}>
+                  {NEXT_LABEL[step]} <span className="ar" aria-hidden="true">→</span>
+                </button>
+              </div>
+            )}
+          </div>
+          <Summary f={f} gen={gen} />
+        </div>
+      </div>
+    </section>
+  );
+}
