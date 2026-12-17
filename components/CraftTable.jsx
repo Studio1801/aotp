@@ -1,151 +1,95 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { asset } from '../lib/links.js';
 import { sound } from '../lib/sound.js';
 import Split from './Split.jsx';
 import { Figure } from './RoomScene.jsx';
 
-// "Bead it before you book it": a top-down craft table. Her name goes on as
-// letter cubes across the front of a bracelet loop; the tray has stars, hearts,
-// pearls and Crew charms. Drag the loop to spin it; it swings back so the name
-// faces you. Tap a bead to pop it off. It rides into the request.
-const WELLS = [
-  { c: 'star', label: 'Star beads' },
-  { c: 'heart', label: 'Heart beads' },
-  { c: 'pearl', label: 'Pearls' },
-  { c: 'raury', label: 'Raury charms' },
-  { c: 'cottyn', label: 'Cottyn charms' },
-  { c: 'whyspr', label: 'Whyspr charms' },
+// "Bead it before you book it", built like the real AOTP table: pink painted
+// wood, a clear organizer of pearls, rhinestones and crystals, and a strand in
+// progress held by a binder clip. Beads slide on from the open end and sit a
+// little crooked, the way they do. Tap a bead to slide it off.
+const BINS = [
+  { c: 'pearl', label: 'Pink pearls' },
+  { c: 'pearlw', label: 'White pearls' },
+  { c: 'rhine', label: 'Rhinestones' },
+  { c: 'jet', label: 'Black crystals' },
+  { c: 'heart', label: 'Hearts' },
+  { c: 'star', label: 'Silver stars' },
+  { c: 'raury', label: 'Raury' },
+  { c: 'cottyn', label: 'Cottyn' },
+  { c: 'whyspr', label: 'Whyspr' },
 ];
-const PALETTES = [
-  { name: 'Pink room', a: '#fffaf7', b: '#ff4f86', c: '#1a1114', p: '#fff4f6' },
-  { name: 'After dark', a: '#1a1114', b: '#1a1114', c: '#ffc7cf', p: '#3a2a30' },
-  { name: 'Orange crush', a: '#fffaf7', b: '#f08a2c', c: '#1a1114', p: '#ffe2c4' },
+const CHARM = { raury: 0, cottyn: 1, whyspr: 2 };
+const WIDTH = { pearl: 24, pearlw: 24, rhine: 12, jet: 21, heart: 26, star: 25, l: 27, raury: 13, cottyn: 13, whyspr: 13 };
+const STYLES = [
+  { name: 'White cubes', cube: 'w' },
+  { name: 'Black cubes', cube: 'b' },
 ];
 const MAX = 16;
 let uid = 0;
 
 export function beadsToText(beads) {
-  return beads.map((b) => (b.t === 'l' ? b.c : b.c === 'star' ? '★' : b.c === 'pearl' ? '·' : `(${b.c})`)).join('');
+  return beads.map((b) => (b.t === 'l' ? b.c : b.c === 'star' ? '★' : ['pearl', 'pearlw', 'rhine', 'jet'].includes(b.c) ? '·' : `(${b.c})`)).join('');
 }
 
-const HEART = 'M50,88 C20,66 4,48 8,28 C12,10 34,6 50,24 C66,6 88,10 92,28 C96,48 80,66 50,88 Z';
+// a stable little wobble per bead, so the strand looks hand-strung
+const wob = (id, k) => {
+  let h = 2166136261; for (const ch of `${id}|${k}`) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); h ^= h >>> 16;
+  return ((h >>> 0) / 4294967296) - 0.5;
+};
+const SPILL = [['rhine', 70, 74], ['pearl', 62, 82], ['jet', 74, 86], ['rhine', 66, 90], ['pearlw', 82, 79]];
 
-function BeadFace({ b }) {
-  if (b.t === 'l') return <span className="bd-cube"><b>{b.c}</b></span>;
-  if (b.c === 'star') return <span className="bd-star" />;
-  if (b.c === 'heart') return <svg className="bd-heart" viewBox="0 0 100 100"><path d={HEART} /></svg>;
-  if (b.c === 'pearl') return <span className="bd-pearl" />;
-  return <svg className="bd-fig" viewBox="-9 -9.5 18 18"><Figure kind={{ raury: 0, cottyn: 1, whyspr: 2 }[b.c]} /></svg>;
+function Bead({ b }) {
+  if (b.t === 'l') return <span className="b-cube"><b>{b.c}</b></span>;
+  if (b.c in CHARM) return (
+    <span className="b-charm">
+      <i className="b-ring" />
+      <svg viewBox="-9 -9.5 18 18"><Figure kind={CHARM[b.c]} /></svg>
+    </span>
+  );
+  if (b.c === 'heart') return <svg className="b-heart" viewBox="0 0 100 100"><path d="M50,90 C20,68 3,50 7,28 C11,9 34,5 50,24 C66,5 89,9 93,28 C97,50 80,68 50,90 Z" /><path className="hl" d="M24,30 C27,20 35,18 41,23" /></svg>;
+  if (b.c === 'star') return <svg className="b-star" viewBox="0 0 100 100"><path d="M50,4 L62,37 L97,38 L69,59 L79,93 L50,73 L21,93 L31,59 L3,38 L38,37 Z" /><path className="hl" d="M50,14 L57,36" /></svg>;
+  return <span className={`b-${b.c}`} />;
 }
 
 export default function CraftTable({ onSave, saved }) {
   const [name, setName] = useState('');
-  const [charms, setCharms] = useState([{ id: ++uid, t: 'c', c: 'star' }, { id: ++uid, t: 'c', c: 'heart' }]);
-  const [pal, setPal] = useState(0);
-  const mat = useRef(null);
-  const loop = useRef(null);
-  const beadEls = useRef({});
-  const wells = useRef({});
-  const spin = useRef({ rot: 0, v: 0, drag: null, idle: 0 });
-  const born = useRef({}); // where a new bead flies in from
+  const [pre, setPre] = useState(() => [{ id: ++uid, t: 'c', c: 'pearl' }, { id: ++uid, t: 'c', c: 'rhine' }, { id: ++uid, t: 'c', c: 'pearl' }]);
+  const [post, setPost] = useState(() => [{ id: ++uid, t: 'c', c: 'pearl' }, { id: ++uid, t: 'c', c: 'rhine' }, { id: ++uid, t: 'c', c: 'pearl' }]);
+  const [fresh, setFresh] = useState(null);
+  const [sty, setSty] = useState(0);
 
   const clean = [...name.toUpperCase().replace(/[^A-Z0-9]/g, '')].slice(0, MAX);
   const letters = clean.map((c, i) => ({ id: `l${i}${c}`, t: 'l', c }));
-  // charms sit either side of the name: odd ones before, even ones after
-  const before = charms.filter((_, i) => i % 2 === 1).reverse(), after = charms.filter((_, i) => i % 2 === 0);
-  const beads = [...before, ...letters, ...after].slice(0, MAX);
-  const beadsRef = useRef(beads);
-  beadsRef.current = beads;
+  const beads = [...pre, ...letters, ...post].slice(0, MAX);
 
-  const addCharm = (c) => {
+  const add = (c) => {
     if (beads.length >= MAX) return;
     const id = ++uid;
-    const w = wells.current[c], m = mat.current;
-    if (w && m) { const wr = w.getBoundingClientRect(), mr = m.getBoundingClientRect(); born.current[id] = [wr.left - mr.left + wr.width / 2, wr.top - mr.top + wr.height / 2]; }
-    setCharms((x) => [...x, { id, t: 'c', c }]);
-    spin.current.idle = 0;
-    sound.play('pop');
+    setPost((x) => [...x, { id, t: 'c', c }]);
+    setFresh(id);
+    sound.play(c in CHARM ? 'pop' : 'tick');
   };
   const remove = (b) => {
-    if (b.t === 'l') {
-      const idx = letters.findIndex((l) => l.id === b.id);
-      const raw = [...clean]; raw.splice(idx, 1); setName(raw.join(''));
-    } else setCharms((x) => x.filter((k) => k.id !== b.id));
+    if (b.t === 'l') { const i = letters.findIndex((l) => l.id === b.id), raw = [...clean]; raw.splice(i, 1); setName(raw.join('')); }
+    else { setPre((x) => x.filter((k) => k.id !== b.id)); setPost((x) => x.filter((k) => k.id !== b.id)); }
     sound.play('tick');
   };
 
-  useEffect(() => {
-    const el = mat.current, lp = loop.current;
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const S = spin.current, pos = {};
-    let raf = 0, last = performance.now();
-    const down = (e) => {
-      if (e.target.closest('button, .ct-well')) return;
-      S.drag = { x: e.clientX, rot: S.rot, t: performance.now(), lx: e.clientX };
-      el.setPointerCapture?.(e.pointerId);
-    };
-    const move = (e) => {
-      if (!S.drag) return;
-      const W = el.clientWidth;
-      const nr = S.drag.rot + ((e.clientX - S.drag.x) / W) * Math.PI * 1.6;
-      S.v = nr - S.rot; S.rot = nr; S.idle = 0;
-    };
-    const up = () => { S.drag = null; };
-    el.addEventListener('pointerdown', down);
-    el.addEventListener('pointermove', move);
-    el.addEventListener('pointerup', up);
-    el.addEventListener('pointercancel', up);
+  // Beads pack along the strand from the clip, each touching the last. The
+  // strand drapes unevenly; beads follow its slope plus their own wobble.
+  const strandY = (x) => 5 * Math.sin(x / 95 + 0.6) + 2.5 * Math.sin(x / 41 + 2.1);
+  let x = 0;
+  const placed = beads.map((b) => {
+    const w = WIDTH[b.t === 'l' ? 'l' : b.c];
+    const cx = x + w / 2; x += w + 1;
+    const slope = (strandY(cx + 2) - strandY(cx - 2)) / 4;
+    return { b, cx, cy: strandY(cx), rot: Math.atan(slope) * 57.3 + wob(b.id, 'r') * (b.t === 'l' ? 10 : 18), dy: wob(b.id, 'y') * 2.6 };
+  });
+  const thread = [...Array(46)].map((_, i) => { const px = -20 + i * 15; return `${i ? 'L' : 'M'}${px},${strandY(px).toFixed(1)}`; }).join(' ');
 
-    const tick = (t) => {
-      const dt = Math.min(2, (t - last) / 16.67); last = t;
-      const W = lp.clientWidth, H = lp.clientHeight;
-      const cx = W / 2, cy = H * 0.54, rx = Math.min(W * (W < 600 ? 0.42 : 0.33), 250), ry = rx * 0.42;
-      if (!S.drag) {
-        S.rot += S.v * dt; S.v *= Math.pow(0.93, dt); S.idle += dt;
-        if (S.idle > 50 || reduced) { // swing home so the name faces front
-          const home = Math.round(S.rot / (Math.PI * 2)) * Math.PI * 2;
-          S.v += (home - S.rot) * 0.012 * dt; S.v *= Math.pow(0.9, dt);
-          if (reduced) S.rot = home;
-        }
-      }
-      const list = beadsRef.current, n = list.length;
-      let s = Math.max(24, Math.min(46, rx * 0.17));
-      let gap = (s * 1.08) / rx;
-      if (n * gap > Math.PI * 1.9) { gap = (Math.PI * 1.9) / n; s = Math.max(20, gap * rx / 1.08); }
-      list.forEach((b, i) => {
-        const node = beadEls.current[b.id];
-        if (!node) return;
-        const th = Math.PI / 2 + ((n - 1) / 2 - i) * gap + S.rot;
-        const z = Math.sin(th); // 1 at the front, -1 at the back
-        const k = 0.74 + 0.26 * (z + 1) / 2;
-        const tx = cx + Math.cos(th) * rx, ty = cy + Math.sin(th) * ry;
-        let p = pos[b.id];
-        if (!p) {
-          const from = born.current[b.id];
-          const lr = lp.getBoundingClientRect(), mr = el.getBoundingClientRect();
-          p = pos[b.id] = from ? { x: from[0] - (lr.left - mr.left), y: from[1] - (lr.top - mr.top), k: 0.6 } : { x: tx, y: ty - 40, k: 0.4 };
-          delete born.current[b.id];
-        }
-        const ease = reduced ? 1 : Math.min(1, 0.2 * dt);
-        p.x += (tx - p.x) * ease; p.y += (ty - p.y) * ease; p.k += (k - p.k) * ease;
-        const sz = s * p.k;
-        node.style.setProperty('--s', `${s.toFixed(1)}px`);
-        node.style.transform = `translate3d(${(p.x - s / 2).toFixed(1)}px, ${(p.y - s / 2).toFixed(1)}px, 0) scale(${p.k.toFixed(3)})`;
-        node.style.zIndex = String(Math.round((z + 1) * 50));
-        node.style.setProperty('--dim', ((1 - z) * 0.05).toFixed(3));
-        void sz;
-      });
-      Object.keys(pos).forEach((id) => { if (!list.find((b) => String(b.id) === id)) delete pos[id]; });
-      lp.style.setProperty('--rx', `${rx}px`); lp.style.setProperty('--ry', `${ry}px`);
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => { cancelAnimationFrame(raf); el.removeEventListener('pointerdown', down); el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); };
-  }, []);
-
-  const P = PALETTES[pal];
-  const tag = clean.length ? clean.join('').charAt(0) + clean.join('').slice(1).toLowerCase() : '';
   return (
     <section className="craftsec" id="craft-table" aria-label="Bead it before you book it">
       <div className="wrap cg">
@@ -153,57 +97,65 @@ export default function CraftTable({ onSave, saved }) {
           <Split>Bead it <em>before you book it.</em></Split>
           <p>Beads, tees, sunglasses, polaroids, the stickers. The table is set before you walk in, and it travels to your party. Try a bracelet for the guest of honor.</p>
           <label className="f" htmlFor="beadname">Her name</label>
-          <input id="beadname" className="in" maxLength={MAX} placeholder="Maya" value={name} onChange={(e) => { setName(e.target.value); if (e.target.value.length > name.length) sound.play('tick'); spin.current.idle = 0; }} autoComplete="off" />
-          <p className="ct-hint">Tap the tray to add beads. Tap a bead to pop it off. Drag the bracelet to spin it.</p>
+          <input id="beadname" className="in" maxLength={MAX} placeholder="Maya" value={name} onChange={(e) => { setName(e.target.value); if (e.target.value.length > name.length) sound.play('tick'); }} autoComplete="off" />
+          <p className="ct-hint">{beads.length} of {MAX} on the strand. Pick from the organizer, tap a bead to slide it off.</p>
           <div className="ct-actions">
             <button type="button" className="btn" disabled={!beads.length} onClick={() => { onSave(beads); sound.play('chime'); document.getElementById('request')?.scrollIntoView({ behavior: 'smooth' }); }} data-cursor="Add it" data-cursor-kind="go">
               {saved ? 'Update my request' : 'Add it to my request'} <span className="ar" aria-hidden="true">→</span>
             </button>
-            <button type="button" className="txt" onClick={() => setPal((p) => (p + 1) % PALETTES.length)}>Colors: {P.name}</button>
-            <button type="button" className="txt" onClick={() => { setName(''); setCharms([]); }}>Clear</button>
+            <button type="button" className="txt" onClick={() => setSty((s) => (s + 1) % STYLES.length)}>{STYLES[(sty + 1) % STYLES.length].name}</button>
+            <button type="button" className="txt" onClick={() => { setName(''); setPre([]); setPost([]); }}>Clear</button>
           </div>
           <p className="cap">Concept toy. The crew makes the real pieces at the table.</p>
         </div>
 
-        <div className="ct-mat rise" ref={mat} style={{ '--a': P.a, '--b': P.b, '--c': P.c, '--pl': P.p }} data-cursor="Spin it" data-cursor-kind="grab">
-          <span className="ct-ruler top" aria-hidden="true" />
-          <span className="ct-ruler left" aria-hidden="true" />
-          <figure className="ct-polaroid" aria-hidden="true">
-            <img src={asset('/aotp/craft-table.jpg')} alt="" />
-            <figcaption>the real table</figcaption>
+        <div className={`ct-wood rise cube-${STYLES[sty].cube}`}>
+          <figure className="ct-snap" aria-hidden="true">
+            <span className="ct-snap-img" style={{ backgroundImage: `url(${asset('/aotp/craft-table.jpg')})` }} />
+            <figcaption>made at the table</figcaption>
           </figure>
-          <div className="ct-tag" aria-live="polite"><span>For</span><b>{tag || 'her'}</b></div>
-
-          <div className="ct-loop" ref={loop}>
-            <span className="ct-cord" aria-hidden="true" />
-            <span className="ct-knot" aria-hidden="true" />
-            {beads.map((bd) => (
+          <svg className="ct-scissors" viewBox="0 0 150 70" aria-hidden="true">
+            <defs><linearGradient id="blade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#f4f6f8" /><stop offset="1" stopColor="#9ba3ad" /></linearGradient></defs>
+            <path d="M64,33 L146,22 L146,25 L66,39 Z" fill="url(#blade)" stroke="#7d858f" strokeWidth=".8" />
+            <path d="M64,37 L146,48 L146,45 L66,31 Z" fill="url(#blade)" stroke="#7d858f" strokeWidth=".8" />
+            <path d="M48,22 L66,34 M48,48 L66,36" stroke="#ff5c93" strokeWidth="8" strokeLinecap="round" />
+            <ellipse cx="30" cy="19" rx="21" ry="12" transform="rotate(-14 30 19)" fill="none" stroke="#ff5c93" strokeWidth="8" />
+            <ellipse cx="30" cy="51" rx="21" ry="12" transform="rotate(14 30 51)" fill="none" stroke="#ff5c93" strokeWidth="8" />
+            <circle cx="65" cy="35" r="3.6" fill="#8d949e" stroke="#5d646d" strokeWidth=".8" />
+          </svg>
+          <span className="ct-spool" aria-hidden="true" />
+          {SPILL.map(([c, l, t], k) => <span key={k} className={`mini2 spill ${c}`} aria-hidden="true" style={{ '--x': `${l}%`, '--y': `${t}%`, '--r': `${k * 67}deg` }}><Bead b={{ t: 'c', c }} /></span>)}
+          <div className="ct-strand">
+            <svg className="ct-thread" viewBox="-20 -16 680 32" preserveAspectRatio="none" aria-hidden="true"><path d={thread} /></svg>
+            <span className="ct-clip" aria-hidden="true"><i /><b /></span>
+            {placed.map(({ b, cx, cy, rot, dy }) => (
               <button
-                key={bd.id}
+                key={b.id}
                 type="button"
-                className={`bead2 ${bd.t === 'l' ? 'letter' : bd.c}`}
-                ref={(n) => { if (n) beadEls.current[bd.id] = n; else delete beadEls.current[bd.id]; }}
-                onClick={() => remove(bd)}
-                aria-label={`Remove ${bd.t === 'l' ? `letter ${bd.c}` : bd.c}`}
-                data-cursor="Pop it"
+                className={`b2 ${b.t === 'l' ? 'l' : b.c}${fresh === b.id ? ' fresh' : ''}`}
+                style={{ '--x': `${cx}px`, '--y': `${(cy + dy).toFixed(1)}px`, '--r': `${rot.toFixed(1)}deg`, '--w': `${WIDTH[b.t === 'l' ? 'l' : b.c]}px`, '--from': `${Math.max(120, 600 - cx)}px` }}
+                onClick={() => remove(b)}
+                aria-label={`Slide off ${b.t === 'l' ? `letter ${b.c}` : b.c}`}
+                data-cursor="Slide off"
                 data-cursor-kind="grab"
               >
-                <BeadFace b={bd} />
+                <Bead b={b} />
               </button>
             ))}
-            {!beads.length ? <p className="ct-empty">Type her name, or tap the tray</p> : null}
           </div>
 
-          <div className="ct-tray" role="group" aria-label="Bead tray">
-            {WELLS.map((w, i) => (
-              <button key={w.c} type="button" className="ct-well" ref={(n) => { wells.current[w.c] = n; }} onClick={() => addCharm(w.c)} aria-label={`Add from ${w.label}`} data-cursor="String it" data-cursor-kind="pour" disabled={beads.length >= MAX}>
-                <span className="ct-pile" aria-hidden="true">
-                  {[0, 1, 2, 3, 4].map((k) => <span key={k} className={`mini ${w.c}`} style={{ '--x': `${[18, 52, 34, 66, 44][k]}%`, '--y': `${[58, 52, 30, 30, 72][k]}%`, '--r': `${(k * 47 + i * 23) % 60 - 30}deg` }}><BeadFace b={{ t: 'c', c: w.c }} /></span>)}
-                </span>
+          <div className="ct-org" role="group" aria-label="Bead organizer">
+            {BINS.map((bin) => (
+              <button key={bin.c} type="button" className={`ct-bin ${bin.c}`} onClick={() => add(bin.c)} aria-label={`Add from ${bin.label}`} disabled={beads.length >= MAX} data-cursor="String it" data-cursor-kind="pour">
+                {bin.c in CHARM
+                  ? <span className="ct-heap one">{[0, 1].map((k) => <svg key={k} viewBox="-9 -9.5 18 18" style={{ '--r': `${k ? 18 : -12}deg`, '--x': `${k ? 62 : 38}%`, '--y': `${k ? 58 : 44}%` }}><Figure kind={CHARM[bin.c]} /></svg>)}</span>
+                  : <span className="ct-heap">{[...Array(bin.c === 'rhine' ? 26 : 15)].map((_, k) => (
+                      <span key={k} className={`mini2 ${bin.c}`} style={{ '--x': `${50 + wob(`${bin.c}${k}`, 'x') * 78}%`, '--y': `${50 + wob(`${bin.c}${k}`, 'y') * 74}%`, '--r': `${wob(`${bin.c}${k}`, 'r') * 160}deg` }}><Bead b={{ t: 'c', c: bin.c }} /></span>
+                    ))}</span>}
+                <small>{bin.label}</small>
               </button>
             ))}
           </div>
-          <span className="ct-count">{beads.length} of {MAX}</span>
         </div>
       </div>
     </section>
