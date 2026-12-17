@@ -36,6 +36,7 @@ export default function PhysicsHero({ avoidRef, floorRef }) {
     let gx = 0, gy = 1;
     const ALLB = ALL.map((d, i) => ({ d, i, x: 0, y: 0, vx: 0, vy: 0, a: 0, va: 0, r: 40, m: 1, held: null }));
     let B = ALLB;
+    let quiet = 0, tidying = false;
     const CUP_PRIORITY = ['t3', 't4', 't1', 't6', 't5', 't2', 't7'];
 
     const fl = (x) => (floorRef?.current ? floorRef.current(x) : H);
@@ -120,8 +121,12 @@ export default function PhysicsHero({ avoidRef, floorRef }) {
         b.x = Math.max(X0 + b.r, Math.min(W - b.r, X0 + slot * span + (Math.random() - 0.5) * unit * 0.2));
         b.y = spawnY(b.x, b.r, k);
         b.vx = 0; b.vy = 0; b.a = (Math.random() - 0.5) * 20; b.va = 0;
+        b.fly = null;
         if (reduced) { b.y = fl(b.x) - b.r; b.a = 0; }
       });
+      homes();
+      if (reduced) B.forEach((b) => { b.x = b.home; b.y = fl(b.x) - b.r; });
+      quiet = 0; tidying = false;
     };
     const spins = {};
     const paint = () => B.forEach((b) => {
@@ -148,7 +153,9 @@ export default function PhysicsHero({ avoidRef, floorRef }) {
     st.classList.add('ready');
 
     // Input: grab and throw (mouse/pen), tap to bounce (touch).
+    const poke = () => { quiet = 0; if (tidying) { tidying = false; B.forEach((b) => { b.fly = null; }); } };
     const grab = (b) => (e) => {
+      poke();
       const n = nodes.current[b.d.id];
       const sr = st.getBoundingClientRect();
       if (e.pointerType === 'touch') {
@@ -171,7 +178,7 @@ export default function PhysicsHero({ avoidRef, floorRef }) {
       const up = () => {
         n.removeEventListener('pointermove', mv); n.removeEventListener('pointerup', up); n.removeEventListener('pointercancel', up);
         n.classList.remove('held');
-        b.held = null;
+        b.held = null; poke();
         if (!moved) { b.vy -= 14; b.va = (Math.random() - 0.5) * 20; b.ground = 3; b.sqv = (b.sqv || 0) - 0.06; setTalk(b.d.id); sound.play('pop'); return; }
         if (hist.length > 1) {
           const [x0, y0, t0] = hist[0], [x1, y1, t1] = hist[hist.length - 1], dt = Math.max(8, t1 - t0);
@@ -193,7 +200,7 @@ export default function PhysicsHero({ avoidRef, floorRef }) {
         const vx = x - mx, vy = y - my, v = Math.hypot(vx, vy);
         if (v > 6) for (const b of B) {
           if (b.held) continue;
-          if (Math.hypot(b.x - x, b.y - y) < b.r * 1.05) { const k = Math.min(1, 14 / v) * 0.45; b.vx += vx * k; b.vy += Math.min(0, vy * k) - 2.5; b.ground = 3; if (b.d.kind !== 'plush') b.va += vx * 0.5; }
+          if (Math.hypot(b.x - x, b.y - y) < b.r * 1.05) { poke(); const k = Math.min(1, 14 / v) * 0.45; b.vx += vx * k; b.vy += Math.min(0, vy * k) - 2.5; b.ground = 3; if (b.d.kind !== 'plush') b.va += vx * 0.5; }
         }
       }
       mx = x; my = y;
@@ -257,6 +264,7 @@ export default function PhysicsHero({ avoidRef, floorRef }) {
     };
     const step = (dt) => {
       for (const b of B) {
+        if (b.fly) continue;
         if (b.held) { b.vx = (b.held.x - b.x) * 0.5; b.vy = (b.held.y - b.y) * 0.5; b.x += b.vx; b.y += b.vy; continue; }
         b.vx += gx * G * dt; b.vy += gy * G * dt;
         b.vx *= Math.pow(AIR, dt); b.vy *= Math.pow(AIR, dt);
@@ -268,7 +276,7 @@ export default function PhysicsHero({ avoidRef, floorRef }) {
         } else { b.a += b.va * dt; b.va *= Math.pow(0.97, dt); }
       }
       for (const b of B) {
-        if (b.held) continue;
+        if (b.held || b.fly) continue;
         blockContact(b);
         if (b.x < b.r) { b.x = b.r; b.vx = Math.abs(b.vx) * bounce(b); }
         if (b.x > W - b.r) { b.x = W - b.r; b.vx = -Math.abs(b.vx) * bounce(b); }
@@ -276,6 +284,7 @@ export default function PhysicsHero({ avoidRef, floorRef }) {
       // body against body, with a little slop so resting piles don't buzz
       for (let it = 0; it < 2; it++) for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) {
         const p = B[i], q = B[j];
+        if (p.fly || q.fly) continue;
         const dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy), min = p.r + q.r;
         if (d >= min || d === 0) continue;
         const nx = dx / d, ny = dy / d, over = Math.max(0, min - d - 0.4) * 0.85;
@@ -295,13 +304,62 @@ export default function PhysicsHero({ avoidRef, floorRef }) {
         }
       }
       // the ribbon has the last word: nothing ends a step inside it
-      for (const b of B) if (!b.held) floorContact(b, dt);
+      for (const b of B) if (!b.held && !b.fly) floorContact(b, dt);
+    };
+    // Tidy up: once nobody has touched anything for a moment and the pile is
+    // still, anyone out of place glides home on a little arc, one after another.
+    // Homes are packed along the ribbon so they never overlap. Phones keep a pile.
+    function homes() {
+      const n = B.length; if (!n) return;
+      const pack = (gap) => {
+        const xs = []; let x = X0 + B[0].r + 6;
+        xs.push(x);
+        for (let k = 1; k < n; k++) {
+          const need = B[k - 1].r + B[k].r + gap, y0 = fl(x) - B[k - 1].r;
+          let nx = x + need * 0.6;
+          while (nx < W * 3 && Math.hypot(nx - x, (fl(nx) - B[k].r) - y0) < need) nx += 1;
+          xs.push(nx); x = nx;
+        }
+        return xs;
+      };
+      let lo = 2, hi = 400, xs = pack(lo);
+      for (let it = 0; it < 18; it++) { const mid = (lo + hi) / 2, t = pack(mid); if (t[n - 1] + B[n - 1].r <= W - 6) { lo = mid; xs = t; } else hi = mid; }
+      B.forEach((b, k) => { b.home = xs[k]; });
+    }
+    const tidy = (dt) => {
+      if (SMALL() || reduced) return;
+      if (tidying) {
+        let busy = false;
+        for (const b of B) {
+          const f = b.fly; if (!f) continue;
+          f.t += dt; const u = Math.max(0, Math.min(1, f.t / f.T)), e = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+          if (f.t < 0) { busy = true; continue; }
+          b.x = f.x0 + (f.x1 - f.x0) * e;
+          b.y = f.y0 + (f.y1 - f.y0) * e - f.h * 4 * u * (1 - u);
+          b.vx = 0; b.vy = 0;
+          b.a = b.d.kind === 'plush' ? f.a0 * (1 - e) : f.a0 + ((b.x - f.x0) / b.r) * 57.3;
+          if (u >= 1) { b.fly = null; b.sqv = (b.sqv || 0) + 0.05; if (f.h > 20) sound.play('thud', 0.25); } else busy = true;
+        }
+        if (!busy) tidying = false;
+        return;
+      }
+      quiet += dt;
+      if (quiet < 80 || B.some((b) => b.held || Math.hypot(b.vx, b.vy) > 0.6)) return;
+      const out = B.filter((b) => b.home != null && (Math.abs(b.x - b.home) > 5 || Math.abs(b.y - (fl(b.home) - b.r)) > 5));
+      if (!out.length) return;
+      out.sort((p, q) => Math.abs(q.x - q.home) - Math.abs(p.x - p.home));
+      out.forEach((b, k) => {
+        const x1 = b.home, y1 = fl(x1) - b.r, dx = Math.abs(x1 - b.x);
+        b.fly = { x0: b.x, y0: b.y, x1, y1, a0: ((b.a % 360) + 540) % 360 - 180, h: Math.min(90, 18 + dx * 0.22), T: 26 + Math.min(20, dx * 0.05), t: -k * 7 };
+      });
+      tidying = true; quiet = -9999; // once per quiet spell
     };
     const tick = (t) => {
       const dt = Math.min(2, (t - last) / 16.67); last = t;
       if (visible) {
         refresh(); for (let k = 0; k < 4; k++) step(dt / 4);
         for (const b of B) { b.sqv = ((b.sqv || 0) - (b.sq || 0) * 0.28 * dt) * Math.pow(0.72, dt); b.sq = Math.max(-0.12, Math.min(0.2, (b.sq || 0) + b.sqv * dt)); if (Math.abs(b.sq) < 0.001 && Math.abs(b.sqv) < 0.001) { b.sq = 0; b.sqv = 0; } }
+        tidy(dt);
         paint();
       }
       raf = requestAnimationFrame(tick);
