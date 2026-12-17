@@ -407,8 +407,6 @@ html.night body { background: #1a1114; }
 html.night .crewpick, html.night .ct-string, html.night .drawer { background: #140d10; }
 html.night .crewpick .cp-opt .blob { opacity: 0.85; }
 html.night .room3d .floor { background-color: #3a2129; } html.night .room3d .wall { background: #4a2532; }
-html.night .phys .pink .tok { background: #ff6f91; color: #1a1114; }
-html.night .phys .orange .tok { color: #1a1114; }
 html.night .sticker { background: var(--ink); color: #1a1114; }
 html.night .btn { background: var(--ink); color: #1a1114; }
 html.night .opennow { background: #2b1c21; }
@@ -508,10 +506,15 @@ h1 em, h2 em, h3 em, .boardcta em, .crewcard .back .big em, .sm-big em { font-si
 @media (min-width: 900px) { .sm-label { left: max(20px, calc((100vw - 1320px) / 2 + 20px)); bottom: 48px; } }
 @media (prefers-reduced-motion: reduce) { .starmoment img { transform: none; } .hero-photo img { transform: none; } }
 
-/* Coins: the label stays upright, the rim is what spins. */
-.phys .tok { position: relative; padding: 16%; }
-.phys .tok b { position: relative; font-weight: 500; }
-.phys .tok .rim { position: absolute; inset: 6%; border-radius: 50%; rotate: var(--a, 0deg); opacity: 0.42; pointer-events: none;
-  background: repeating-conic-gradient(currentColor 0 1.6deg, transparent 1.6deg 12deg);
-  -webkit-mask: radial-gradient(circle, transparent 0 80%, #000 81%); mask: radial-gradient(circle, transparent 0 80%, #000 81%); }
-.phys .tok .rim::after { content: ''; position: absolute; left: 50%; top: -3%; width: 9%; height: 9%; translate: -50% 0; border-radius: 50%; background: currentColor; }
+/* Drink cups: seen from above. The cup spins, the liquid sloshes, the light and the sticker stay put. */
+.phys .body .tok { position: relative; display: block; width: 100%; height: 100%; padding: 0; background: none; border-radius: 50%;
+  box-shadow: 0 16px 22px -10px rgba(26, 17, 20, 0.42), 0 4px 8px -2px rgba(26, 17, 20, 0.14); }
+.phys .tok .cup, .phys .tok .gloss { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.phys .tok .cup { transform-origin: 50% 50%; }
+.phys .tok .slosh1 { transform: translate(calc(var(--sx, 0) * 1px), calc(var(--sy, 0) * 1px)); }
+.phys .tok .slosh2 { transform: translate(calc(var(--sx, 0) * 1.7px), calc(var(--sy, 0) * 1.7px)); }
+.phys .tok .tag { position: absolute; left: 50%; top: 73%; translate: -50% 0; rotate: -5deg; max-width: 96%; width: max-content;
+  padding: 2px 5px 1px; border-radius: 3px; background: var(--cream); color: var(--ink); box-shadow: 0 0 0 1.5px var(--ink), 2px 2px 0 1.5px var(--hot);
+  font: 500 clamp(8px, calc(var(--d) * 0.086), 11px)/1.05 var(--pixel); text-align: center; white-space: normal; pointer-events: none;
+  transition: rotate 0.35s var(--ease), scale 0.35s var(--ease); }
+.phys .token:hover .tag, .phys .token.held .tag { rotate: 2deg; scale: 1.08; }

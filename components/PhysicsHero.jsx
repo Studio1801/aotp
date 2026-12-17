@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { asset } from '../lib/links.js';
 import { sound } from '../lib/sound.js';
+import DrinkCup from './DrinkCup.jsx';
 
 // The hero's playground: the Crew and a handful of drink tokens drop in, pile up,
 // collide and roll. Grab and throw with a mouse, tap to bounce on touch, shake
@@ -39,7 +40,7 @@ export default function PhysicsHero({ avoidRef, floorRef }) {
       W = rr.width; H = rr.height;
       unit = Math.max(30, Math.min(W, 1400) / 20);
       B.forEach((b) => {
-        b.r = b.d.kind === 'plush' ? unit * b.d.size * (W < 700 ? 1.25 : 1) : unit * (W < 700 ? 0.95 : 0.78);
+        b.r = b.d.kind === 'plush' ? unit * b.d.size * (W < 700 ? 1.25 : 1) : unit * (W < 700 ? 1.08 : 0.82);
         b.m = b.r * b.r;
         nodes.current[b.d.id].style.setProperty('--d', `${b.r * 2}px`);
       });
@@ -68,10 +69,18 @@ export default function PhysicsHero({ avoidRef, floorRef }) {
     const spins = {};
     const paint = () => B.forEach((b) => {
       const n = nodes.current[b.d.id];
-      const s = spins[b.d.id] || (spins[b.d.id] = n.querySelector('.spin'));
+      const plush = b.d.kind === 'plush';
+      const s = spins[b.d.id] || (spins[b.d.id] = n.querySelector(plush ? '.spin' : '.cup'));
       n.style.transform = `translate3d(${(b.x - b.r).toFixed(1)}px, ${(b.y - b.r).toFixed(1)}px, 0)`;
-      if (b.d.kind === 'plush') s.style.transform = `rotate(${b.a.toFixed(1)}deg)`;
-      else n.style.setProperty('--a', `${b.a.toFixed(1)}deg`);
+      s.style.transform = `rotate(${b.a.toFixed(1)}deg)`;
+      if (plush) return;
+      // Liquid lags behind the cup: a damped spring toward the opposite of velocity.
+      const tx = Math.max(-6, Math.min(6, -b.vx * 0.45)), ty = Math.max(-6, Math.min(6, -b.vy * 0.45));
+      b.svx = (b.svx || 0) * 0.8 + (tx - (b.sx || 0)) * 0.16; b.sx = (b.sx || 0) + b.svx;
+      b.svy = (b.svy || 0) * 0.8 + (ty - (b.sy || 0)) * 0.16; b.sy = (b.sy || 0) + b.svy;
+      const t = (b.a * Math.PI) / 180, c = Math.cos(t), si = Math.sin(t);
+      n.style.setProperty('--sx', (c * b.sx + si * b.sy).toFixed(2));
+      n.style.setProperty('--sy', (-si * b.sx + c * b.sy).toFixed(2));
     });
 
     layout(); spawn(); paint();
@@ -223,7 +232,7 @@ export default function PhysicsHero({ avoidRef, floorRef }) {
           aria-label={d.kind === 'plush' ? `${d.id[0].toUpperCase() + d.id.slice(1)}: ${d.say}` : `${d.label}: ${d.say}`}
           onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setTalk(d.id); } }}
         >
-          <span className="spin">{d.kind === 'plush' ? <img src={asset(d.src)} alt="" draggable="false" /> : <span className="tok"><i className="rim" /><b>{d.label}</b></span>}</span>
+          <span className="spin">{d.kind === 'plush' ? <img src={asset(d.src)} alt="" draggable="false" /> : <span className="tok"><DrinkCup id={d.id} /><span className="tag">{d.label}</span></span>}</span>
           {talk === d.id ? <span className="bubble" role="status">{d.say}</span> : null}
         </button>
       ))}
