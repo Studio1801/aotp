@@ -22,7 +22,7 @@ const TOKENS = [
 ];
 const ALL = [...PLUSH, ...TOKENS];
 
-export default function PhysicsHero({ avoidRef }) {
+export default function PhysicsHero({ avoidRef, floorRef }) {
   const stage = useRef(null);
   const nodes = useRef({});
   const [talk, setTalk] = useState(null);
@@ -37,7 +37,7 @@ export default function PhysicsHero({ avoidRef }) {
     const layout = () => {
       const rr = st.getBoundingClientRect();
       W = rr.width; H = rr.height;
-      unit = Math.max(30, Math.min(W, 1400) / 18);
+      unit = Math.max(30, Math.min(W, 1400) / 20);
       B.forEach((b) => {
         b.r = b.d.kind === 'plush' ? unit * b.d.size * (W < 700 ? 1.25 : 1) : unit * (W < 700 ? 0.95 : 0.78);
         b.m = b.r * b.r;
@@ -60,7 +60,7 @@ export default function PhysicsHero({ avoidRef }) {
         if (reduced) { // static, tidy pile along the floor
           const per = Math.max(1, Math.floor(W / (unit * 1.9)));
           b.x = Math.min(W - b.r, unit + (k % per) * unit * 1.9 + b.r * 0.2);
-          b.y = H - b.r - Math.floor(k / per) * unit * 1.6;
+          b.y = (floorRef?.current ? floorRef.current(b.x) : H) - b.r - Math.floor(k / per) * unit * 1.6;
           b.a = 0;
         }
       });
@@ -70,7 +70,8 @@ export default function PhysicsHero({ avoidRef }) {
       const n = nodes.current[b.d.id];
       const s = spins[b.d.id] || (spins[b.d.id] = n.querySelector('.spin'));
       n.style.transform = `translate3d(${(b.x - b.r).toFixed(1)}px, ${(b.y - b.r).toFixed(1)}px, 0)`;
-      s.style.transform = `rotate(${b.a.toFixed(1)}deg)`;
+      if (b.d.kind === 'plush') s.style.transform = `rotate(${b.a.toFixed(1)}deg)`;
+      else n.style.setProperty('--a', `${b.a.toFixed(1)}deg`);
     });
 
     layout(); spawn(); paint();
@@ -144,7 +145,18 @@ export default function PhysicsHero({ avoidRef }) {
         b.vx *= Math.pow(FR, dt); b.vy *= Math.pow(FR, dt);
         b.x += b.vx * dt; b.y += b.vy * dt;
         // walls and floor
-        if (b.y > H - b.r) { if (b.vy > 6) sound.play('thud', b.vy / 30); b.y = H - b.r; b.vy *= -REST; b.vx *= 0.92; b.va = b.vx / b.r * 57.3; }
+        const fl = floorRef?.current;
+        if (fl) {
+          const fy = fl(b.x), sl = (fl(b.x + 5) - fl(b.x - 5)) / 10, k = Math.sqrt(1 + sl * sl);
+          const pen = b.r - (fy - b.y) / k;
+          if (pen > 0) {
+            const nx = sl / k, ny = -1 / k;
+            b.x += nx * pen; b.y += ny * pen;
+            const vn = b.vx * nx + b.vy * ny;
+            if (vn < 0) { if (-vn > 6) sound.play('thud', -vn / 30); b.vx -= (1 + REST) * vn * nx; b.vy -= (1 + REST) * vn * ny; }
+            b.vx *= 0.995; b.va = ((b.vx + b.vy * sl) / k) / b.r * 57.3;
+          }
+        } else if (b.y > H - b.r) { if (b.vy > 6) sound.play('thud', b.vy / 30); b.y = H - b.r; b.vy *= -REST; b.vx *= 0.92; b.va = b.vx / b.r * 57.3; }
         if (b.x < b.r) { b.x = b.r; b.vx *= -REST; }
         if (b.x > W - b.r) { b.x = W - b.r; b.vx *= -REST; }
         // the headline block is solid
@@ -211,7 +223,7 @@ export default function PhysicsHero({ avoidRef }) {
           aria-label={d.kind === 'plush' ? `${d.id[0].toUpperCase() + d.id.slice(1)}: ${d.say}` : `${d.label}: ${d.say}`}
           onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setTalk(d.id); } }}
         >
-          <span className="spin">{d.kind === 'plush' ? <img src={asset(d.src)} alt="" draggable="false" /> : <span className="tok">{d.label}</span>}</span>
+          <span className="spin">{d.kind === 'plush' ? <img src={asset(d.src)} alt="" draggable="false" /> : <span className="tok"><i className="rim" /><b>{d.label}</b></span>}</span>
           {talk === d.id ? <span className="bubble" role="status">{d.say}</span> : null}
         </button>
       ))}

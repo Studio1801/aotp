@@ -10,6 +10,9 @@ const LINE = 'Pull up. We pour. ★ Your people. Our cups. ★ Showers, launches
 
 export default function Hero({ heroBg }) {
   const path = useRef(null);
+  const wave = useRef(null);
+  const svgRef = useRef(null);
+  const floorRef = useRef(null);
   const copyRef = useRef(null);
   const reduced = usePrefersReducedMotion();
   const heroRef = useRef(null);
@@ -30,6 +33,23 @@ export default function Hero({ heroBg }) {
     addEventListener('scroll', on, { passive: true });
     return () => { removeEventListener('scroll', on); cancelAnimationFrame(raf); };
   }, [reduced]);
+
+  // The ribbon is the floor: sample its top edge so the plush and coins roll along the curve.
+  useEffect(() => {
+    const w = wave.current, svg = svgRef.current, hero = heroRef.current;
+    if (!w || !svg || !hero) return;
+    const L = w.getTotalLength(), N = 320, tab = [];
+    for (let i = 0; i <= N; i++) { const pt = w.getPointAtLength((L * i) / N); tab.push([pt.x, pt.y - 32]); }
+    floorRef.current = (px) => {
+      const k = svg.clientWidth / 1200;
+      const x = Math.max(0, Math.min(1200, px / k));
+      let lo = 0, hi = tab.length - 1;
+      while (hi - lo > 1) { const m = (lo + hi) >> 1; if (tab[m][0] < x) lo = m; else hi = m; }
+      const [x0, y0] = tab[lo], [x1, y1] = tab[hi], t = x1 === x0 ? 0 : (x - x0) / (x1 - x0);
+      return (hero.offsetHeight - svg.clientHeight + 2) + (y0 + (y1 - y0) * t) * k;
+    };
+    return () => { floorRef.current = null; };
+  }, []);
 
   // Curved marquee: speeds up with scroll velocity and follows scroll direction.
   useEffect(() => {
@@ -61,7 +81,7 @@ export default function Hero({ heroBg }) {
         <img src={asset('/aotp/catering-bar.jpg')} alt="The AOTP catering bar: coupe glasses with pink star drinks under the neon logo" />
         <figcaption>The bar, set for a takeover</figcaption>
       </figure>
-      <PhysicsHero avoidRef={copyRef} />
+      <PhysicsHero avoidRef={copyRef} floorRef={floorRef} />
       <div className="wrap copy"><div className="copyin" ref={copyRef}>
         <ReactiveHeadline lines={[{ text: 'Your people.' }, { text: 'Our cups.', italic: true }]} />
         <p className="sub">Showers, launches, girls' nights, brand days. Pick your way in and the crew writes back within two days. No deposit to put it in.</p>
@@ -71,8 +91,8 @@ export default function Hero({ heroBg }) {
         </div>
         <p className="hint-grab" aria-hidden="true">Psst. Grab the crew. Throw the drinks. Scroll to shake.</p>
       </div></div>
-      <svg className="curve" viewBox="0 0 1200 190" preserveAspectRatio="none" aria-hidden="true">
-        <path id="wave" d="M-60,150 C180,40 430,30 640,110 S1030,190 1260,80" fill="none" style={{ stroke: 'var(--ink)' }} strokeWidth="64" />
+      <svg className="curve" ref={svgRef} viewBox="0 0 1200 225" aria-hidden="true">
+        <path id="wave" ref={wave} d="M-60,120 C90,150 240,176 470,172 S900,110 1260,34" fill="none" style={{ stroke: 'var(--ink)' }} strokeWidth="64" />
         <text dy="13"><textPath ref={path} href="#wave">{LINE.repeat(4)}</textPath></text>
       </svg>
     </section>
