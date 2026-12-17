@@ -59,7 +59,7 @@ const scallop = (r, n, b) => {
 const MANE = scallop(5.6, 9, 2.2), CLOUD = scallop(5.4, 7, 1.8);
 
 // The guests: tiny Raury, Cottyn and Whyspr figurines.
-function Figure({ kind }) {
+export function Figure({ kind }) {
   const eyes = <><circle cx="-1.7" cy="-0.2" r=".85" fill={INK} /><circle cx="1.7" cy="-0.2" r=".85" fill={INK} /><circle cx="-2.6" cy="1.3" r=".9" fill="#ff8fa3" opacity=".8" /><circle cx="2.6" cy="1.3" r=".9" fill="#ff8fa3" opacity=".8" /></>;
   if (kind === 0) return (
     <g>

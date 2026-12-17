@@ -76,7 +76,7 @@ function Diorama({ f, crew, beads }) {
       {d ? (
         <div className="ticket" key={f.date}><small>{MON[d.getMonth()]}</small><b>{d.getDate()}</b><small>{DOW[d.getDay()]}</small></div>
       ) : null}
-      {f.craft && beads.length ? <div className="dio-beads" aria-hidden="true">{beads.slice(0, 12).map((b, i) => <i key={i} className={b.t === 'l' ? 'l' : 'c'}>{b.t === 'l' ? b.c : b.c === 'star' ? '★' : '♥'}</i>)}</div> : null}
+      {f.craft && beads.length ? <div className="dio-beads" aria-hidden="true">{beads.slice(0, 12).map((b, i) => <i key={i} className={b.t === 'l' ? 'l' : 'c'}>{b.t === 'l' ? b.c : b.c === 'star' ? '★' : b.c === 'pearl' ? '•' : '♥'}</i>)}</div> : null}
       {p ? <span className="dio-count">{p.name} · {f.guests} guests{per > 1 ? ` · each is ${per}` : ''}</span> : null}
     </div>
   );
