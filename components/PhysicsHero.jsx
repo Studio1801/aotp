@@ -34,36 +34,93 @@ export default function PhysicsHero({ avoidRef, floorRef }) {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let W = 0, H = 0, unit = 1, raf = 0, last = performance.now(), visible = true;
     let gx = 0, gy = 1;
-    const B = ALL.map((d, i) => ({ d, i, x: 0, y: 0, vx: 0, vy: 0, a: 0, va: 0, r: 40, m: 1, held: null }));
+    const ALLB = ALL.map((d, i) => ({ d, i, x: 0, y: 0, vx: 0, vy: 0, a: 0, va: 0, r: 40, m: 1, held: null }));
+    let B = ALLB;
+    const CUP_PRIORITY = ['t3', 't4', 't1', 't6', 't5', 't2', 't7'];
 
+    const fl = (x) => (floorRef?.current ? floorRef.current(x) : H);
+    const SMALL = () => W < 700;
+    const factor = (b) => (b.d.kind === 'plush' ? b.d.size * (SMALL() ? 1.25 : 0.9) : SMALL() ? 1.08 : 0.82);
+    const rng = document.createRange();
+    const rect = (el, sr, pad) => { rng.selectNodeContents(el); const r = rng.getBoundingClientRect(); return { l: r.left - sr.left - pad, rt: r.right - sr.left + pad, top: r.top - sr.top - pad, b: r.bottom - sr.top + pad }; };
+    // The copy is two solid blocks: the headline and everything under it. Each is a
+    // column from the sky down. If something can't fit under a block, the block
+    // reaches all the way to the ribbon so nothing gets wedged beneath it.
+    let OB = [], X0 = 0;
+    const measureBlocks = () => {
+      const a = avoidRef?.current;
+      if (!a) return [];
+      const sr = st.getBoundingClientRect();
+      const h1 = a.querySelector('h1');
+      const rest = [...a.children].filter((c) => c !== h1);
+      const out = [];
+      if (h1) out.push(rect(h1, sr, 10));
+      if (rest.length) {
+        const rs = rest.map((c) => rect(c, sr, 10));
+        out.push({ l: Math.min(...rs.map((r) => r.l)), rt: Math.max(...rs.map((r) => r.rt)), top: Math.min(...rs.map((r) => r.top)), b: Math.max(...rs.map((r) => r.b)) + 8 });
+      }
+      return out;
+    };
+    const gapUnder = (o) => { let g = Infinity; for (let x = Math.max(0, o.l); x <= Math.min(W, o.rt); x += 8) g = Math.min(g, fl(x) - o.b); return g; };
+    const floorLen = (x0) => { let L = 0, px = x0, py = fl(x0); for (let x = x0 + 8; x <= W; x += 8) { const y = fl(x); L += Math.hypot(x - px, y - py); px = x; py = y; } return L; };
     const layout = () => {
       const rr = st.getBoundingClientRect();
       W = rr.width; H = rr.height;
-      unit = Math.max(30, Math.min(W, 1400) / 20);
-      B.forEach((b) => {
-        b.r = b.d.kind === 'plush' ? unit * b.d.size * (W < 700 ? 1.25 : 0.9) : unit * (W < 700 ? 1.08 : 0.82);
+      const blocks = measureBlocks();
+      const minU = SMALL() ? 30 : 44, maxU = 72;
+      const plush = ALLB.filter((b) => b.d.kind === 'plush');
+      const cups = ALLB.filter((b) => b.d.kind !== 'plush');
+      const pS = plush.reduce((t, b) => t + 2 * factor(b), 0), cS = 2 * factor(cups[0]);
+      const maxF = Math.max(...plush.map(factor)) * 2 * 1.06;
+      const fitAll = (x0) => (0.92 * floorLen(x0)) / (pS + cS * cups.length);
+      // 1. everyone, open floor. 2. too big to fit under the copy? shrink to fit under it.
+      // 3. still no room: wall the copy off and use the floor beside it.
+      let x0 = 0, u = SMALL() ? minU : Math.min(maxU, Math.max(minU, fitAll(0)));
+      const gaps = blocks.map(gapUnder), tight = Math.min(...gaps, Infinity);
+      blocks.forEach((o) => { o.full = false; });
+      if (tight < maxF * u) {
+        const uUnder = tight / maxF;
+        if (uUnder >= minU || SMALL()) u = Math.max(Math.min(u, uUnder), minU);
+        else {
+          blocks.forEach((o, k) => { if (gaps[k] < maxF * minU) { o.full = true; x0 = Math.max(x0, o.rt); } });
+          u = Math.min(maxU, Math.max(minU, fitAll(x0)));
+        }
+      }
+      // as many cups as sit in one row at this size
+      const room = (0.84 * floorLen(x0)) / u - pS;
+      const nCups = SMALL() ? cups.length : Math.max(3, Math.min(cups.length, Math.floor(room / cS))); // phones get the full pile
+      const keep = new Set(CUP_PRIORITY.slice(0, nCups));
+      B = ALLB.filter((b) => b.d.kind === 'plush' || keep.has(b.d.id));
+      ALLB.forEach((b) => { nodes.current[b.d.id].style.display = B.includes(b) ? '' : 'none'; });
+      unit = u; X0 = x0;
+      OB = blocks;
+      ALLB.forEach((b) => {
+        b.r = unit * factor(b);
         b.m = b.r * b.r;
         nodes.current[b.d.id].style.setProperty('--d', `${b.r * 2}px`);
       });
+      if (typeof location !== 'undefined' && location.search.includes('physdebug')) window.__phys = { get B() { return B; }, OB, X0, unit, W, H, gaps, fl };
     };
-    const obstacle = () => {
-      const a = avoidRef?.current;
-      if (!a) return null;
-      const sr = st.getBoundingClientRect(), r = a.getBoundingClientRect();
-      return { l: r.left - sr.left - 8, t: -9999, rt: r.right - sr.left + 8, b: r.bottom - sr.top + 26 };
+    // The blocks ride the scroll-out transform, so re-read their edges each frame
+    // but keep the full/open decision from layout.
+    const refresh = () => {
+      const m = measureBlocks();
+      m.forEach((o, k) => { if (OB[k]) { OB[k].l = o.l; OB[k].rt = o.rt; OB[k].b = o.b; } });
+    };
+    const obstacle = () => (OB.length ? OB[0] : null);
+    const spawnY = (x, r, k) => {
+      let y = -r * 2 - k * unit * 0.7;
+      for (const o of OB) if (!o.full && x > o.l - r && x < o.rt + r) y = Math.max(y, o.b + r + 2 + (k % 3) * 4);
+      return y;
     };
     const spawn = () => {
-      const ob = obstacle();
-      const x0 = ob && W - ob.rt > unit * 6 ? ob.rt * 0.55 : 0, span = W - x0;
+      const span = W - X0;
       B.forEach((b, k) => {
         const slot = (k + 0.5) / B.length;
-        b.x = Math.max(b.r, Math.min(W - b.r, x0 + slot * span + (Math.random() - 0.5) * unit * 0.4));
-        b.y = -b.r * 2 - k * unit * 0.9;
+        b.x = Math.max(X0 + b.r, Math.min(W - b.r, X0 + slot * span + (Math.random() - 0.5) * unit * 0.2));
+        b.y = spawnY(b.x, b.r, k);
         b.vx = 0; b.vy = 0; b.a = (Math.random() - 0.5) * 20; b.va = 0;
-        if (reduced) {
-          b.y = (floorRef?.current ? floorRef.current(b.x) : H) - b.r;
-          b.a = 0;
-        }
+        if (reduced) { b.y = fl(b.x) - b.r; b.a = 0; }
       });
     };
     const spins = {};
@@ -84,6 +141,8 @@ export default function PhysicsHero({ avoidRef, floorRef }) {
     });
 
     layout(); spawn(); paint();
+    requestAnimationFrame(() => { layout(); spawn(); paint(); }); // the ribbon floor is measured by the parent after this mounts
+    document.fonts?.ready.then(() => { const n = B.length, u = unit; layout(); if (reduced || n !== B.length || Math.abs(u - unit) > 2) { spawn(); paint(); } });
     if (reduced) { st.classList.add('ready'); return; }
     st.classList.add('ready');
 
@@ -121,7 +180,7 @@ export default function PhysicsHero({ avoidRef, floorRef }) {
       };
       n.addEventListener('pointermove', mv); n.addEventListener('pointerup', up); n.addEventListener('pointercancel', up);
     };
-    const offs = B.map((b) => { const n = nodes.current[b.d.id], f = grab(b); n.addEventListener('pointerdown', f); return () => n.removeEventListener('pointerdown', f); });
+    const offs = ALLB.map((b) => { const n = nodes.current[b.d.id], f = grab(b); n.addEventListener('pointerdown', f); return () => n.removeEventListener('pointerdown', f); });
 
     const reEnter = () => { spawn(); sound.play('pop'); };
     addEventListener('aotp:enter', reEnter);
@@ -133,70 +192,90 @@ export default function PhysicsHero({ avoidRef, floorRef }) {
 
     const io = new IntersectionObserver(([en]) => { visible = en.isIntersecting; }, { threshold: 0 });
     io.observe(st);
-    const ro = new ResizeObserver(() => { const w = W; layout(); if (Math.abs(W - w) > 80) spawn(); });
+    const ro = new ResizeObserver(() => { const w = W, h = H, n = B.length; layout(); if (Math.abs(W - w) > 80 || Math.abs(H - h) > 80 || n !== B.length) spawn(); });
     ro.observe(st);
 
-    const G = 0.55, REST = 0.42, FR = 0.985;
+    const G = 0.55, AIR = 0.992;
+    const bounce = (b) => (b.d.kind === 'plush' ? 0.18 : 0.3);
+    const floorContact = (b, dt) => {
+      const fy = fl(b.x), sl = (fl(b.x + 4) - fl(b.x - 4)) / 8, k = Math.sqrt(1 + sl * sl);
+      const pen = b.r - (fy - b.y) / k;
+      if (pen <= 0) return false;
+      const nx = sl / k, ny = -1 / k, tx = -ny, ty = nx;
+      b.x += nx * pen; b.y += ny * pen;
+      let vn = b.vx * nx + b.vy * ny, vt = b.vx * tx + b.vy * ty;
+      if (vn < 0) {
+        if (-vn > 7) sound.play('thud', -vn / 30);
+        vt = Math.sign(vt) * Math.max(0, Math.abs(vt) - 0.7 * -vn); // friction scales with how hard it lands
+        vn = -vn * bounce(b); if (vn < 0.8) vn = 0;
+      }
+      vt *= Math.pow(0.93, dt);
+      const gT = G * (gx * tx + gy * ty), gN = Math.abs(G * (gx * nx + gy * ny));
+      if (Math.abs(vt) < 0.3 && Math.abs(gT) < 0.36 * gN) vt = 0; // gentle slope: it stays put
+      b.vx = nx * vn + tx * vt; b.vy = ny * vn + ty * vt;
+      b.va = (vt / b.r) * 57.3;
+      return true;
+    };
+    const blockContact = (b) => {
+      for (const o of OB) {
+        const bottom = o.full ? Infinity : o.b;
+        const cx = Math.max(o.l, Math.min(b.x, o.rt)), cy = Math.min(b.y, bottom);
+        const dx = b.x - cx, dy = b.y - cy, d = Math.hypot(dx, dy);
+        const inside = b.x > o.l && b.x < o.rt && b.y < bottom;
+        if (!inside && d >= b.r) continue;
+        let nx, ny, push;
+        if (inside) { // came in from the side or the sky: leave by the nearest open edge
+          const toL = b.x - o.l, toR = o.rt - b.x, toB = o.full ? Infinity : bottom - b.y;
+          if (toR <= toL && toR <= toB) { nx = 1; ny = 0; push = toR + b.r; }
+          else if (toL <= toB) { nx = -1; ny = 0; push = toL + b.r; }
+          else { nx = 0; ny = 1; push = toB + b.r; }
+        } else { nx = dx / d; ny = dy / d; push = b.r - d; }
+        b.x += nx * push; b.y += ny * push;
+        const vn = b.vx * nx + b.vy * ny;
+        if (vn < 0) { b.vx -= (1 + bounce(b)) * vn * nx; b.vy -= (1 + bounce(b)) * vn * ny; }
+      }
+    };
     const step = (dt) => {
-      const ob = obstacle();
       for (const b of B) {
         if (b.held) { b.vx = (b.held.x - b.x) * 0.5; b.vy = (b.held.y - b.y) * 0.5; b.x += b.vx; b.y += b.vy; continue; }
         b.vx += gx * G * dt; b.vy += gy * G * dt;
-        b.vx *= Math.pow(FR, dt); b.vy *= Math.pow(FR, dt);
+        b.vx *= Math.pow(AIR, dt); b.vy *= Math.pow(AIR, dt);
         b.x += b.vx * dt; b.y += b.vy * dt;
-        // walls and floor
-        const fl = floorRef?.current;
-        if (fl) {
-          const fy = fl(b.x), sl = (fl(b.x + 5) - fl(b.x - 5)) / 10, k = Math.sqrt(1 + sl * sl);
-          const pen = b.r - (fy - b.y) / k;
-          if (pen > 0) {
-            const nx = sl / k, ny = -1 / k;
-            b.x += nx * pen; b.y += ny * pen;
-            const vn = b.vx * nx + b.vy * ny;
-            if (vn < 0) { if (-vn > 6) sound.play('thud', -vn / 30); b.vx -= (1 + REST) * vn * nx; b.vy -= (1 + REST) * vn * ny; }
-            const tx = -ny, ty = nx, vt = b.vx * tx + b.vy * ty, keep = Math.pow(0.9, dt);
-            b.vx += tx * vt * (keep - 1); b.vy += ty * vt * (keep - 1);
-            if (Math.hypot(b.vx, b.vy) < 0.25) { b.vx = 0; b.vy = Math.min(b.vy, 0); }
-            b.va = ((b.vx * tx + b.vy * ty)) / b.r * 57.3;
-          }
-        } else if (b.y > H - b.r) { if (b.vy > 6) sound.play('thud', b.vy / 30); b.y = H - b.r; b.vy *= -REST; b.vx *= 0.92; b.va = b.vx / b.r * 57.3; }
-        if (b.x < b.r) { b.x = b.r; b.vx *= -REST; }
-        if (b.x > W - b.r) { b.x = W - b.r; b.vx *= -REST; }
-        // the headline block is solid
-        if (ob && b.y > -b.r) {
-          const cx = Math.max(ob.l, Math.min(b.x, ob.rt)), cy = Math.max(ob.t, Math.min(b.y, ob.b));
-          const dx = b.x - cx, dy = b.y - cy, d = Math.hypot(dx, dy);
-          if (d < b.r) {
-            const nx = d ? dx / d : 0, ny = d ? dy / d : 1, push = b.r - d;
-            b.x += nx * push; b.y += ny * push;
-            const vn = b.vx * nx + b.vy * ny;
-            if (vn < 0) { b.vx -= (1 + REST) * vn * nx; b.vy -= (1 + REST) * vn * ny; }
-          }
-        }
-        b.a += b.va * dt; b.va *= Math.pow(0.97, dt);
+        b.a += b.va * dt; b.va *= Math.pow(0.95, dt);
       }
-      // circle collisions
-      for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) {
+      for (const b of B) {
+        if (b.held) continue;
+        blockContact(b);
+        if (b.x < b.r) { b.x = b.r; b.vx = Math.abs(b.vx) * bounce(b); }
+        if (b.x > W - b.r) { b.x = W - b.r; b.vx = -Math.abs(b.vx) * bounce(b); }
+      }
+      // body against body, with a little slop so resting piles don't buzz
+      for (let it = 0; it < 2; it++) for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) {
         const p = B[i], q = B[j];
         const dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy), min = p.r + q.r;
         if (d >= min || d === 0) continue;
-        const nx = dx / d, ny = dy / d, over = min - d;
+        const nx = dx / d, ny = dy / d, over = Math.max(0, min - d - 0.4) * 0.85;
         const ip = p.held ? 0 : 1 / p.m, iq = q.held ? 0 : 1 / q.m, sum = ip + iq || 1;
         p.x -= nx * over * (ip / sum); p.y -= ny * over * (ip / sum);
         q.x += nx * over * (iq / sum); q.y += ny * over * (iq / sum);
-        const rv = (q.vx - p.vx) * nx + (q.vy - p.vy) * ny;
+        if (it) continue;
+        const rvx = q.vx - p.vx, rvy = q.vy - p.vy, rv = rvx * nx + rvy * ny;
         if (rv < 0) {
-          const jn = -(1 + REST) * rv / sum;
+          const e = Math.min(bounce(p), bounce(q)), jn = -(1 + e) * rv / sum;
           p.vx -= jn * ip * nx; p.vy -= jn * ip * ny; q.vx += jn * iq * nx; q.vy += jn * iq * ny;
-          const tv = (q.vx - p.vx) * -ny + (q.vy - p.vy) * nx;
-          p.va -= tv * 0.6; q.va += tv * 0.6;
-          if (-rv > 7) sound.play('thud', -rv / 30);
+          // friction along the contact, and a spin from it
+          const tx = -ny, ty = nx, vt = rvx * tx + rvy * ty, jt = -Math.sign(vt) * Math.min(Math.abs(vt), 0.5 * jn * sum) / sum;
+          p.vx -= jt * ip * tx; p.vy -= jt * ip * ty; q.vx += jt * iq * tx; q.vy += jt * iq * ty;
+          p.va -= vt * 0.4; q.va += vt * 0.4;
+          if (-rv > 8) sound.play('thud', -rv / 30);
         }
       }
+      // the ribbon has the last word: nothing ends a step inside it
+      for (const b of B) if (!b.held) floorContact(b, dt);
     };
     const tick = (t) => {
       const dt = Math.min(2, (t - last) / 16.67); last = t;
-      if (visible) { step(dt / 2); step(dt / 2); paint(); }
+      if (visible) { refresh(); for (let k = 0; k < 4; k++) step(dt / 4); paint(); }
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
