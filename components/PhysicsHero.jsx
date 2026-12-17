@@ -128,7 +128,8 @@ export default function PhysicsHero({ avoidRef, floorRef }) {
       const n = nodes.current[b.d.id];
       const plush = b.d.kind === 'plush';
       const s = spins[b.d.id] || (spins[b.d.id] = n.querySelector(plush ? '.spin' : '.cup'));
-      n.style.transform = `translate3d(${(b.x - b.r).toFixed(1)}px, ${(b.y - b.r).toFixed(1)}px, 0)`;
+      const q = b.sq || 0;
+      n.style.transform = `translate3d(${(b.x - b.r).toFixed(1)}px, ${(b.y - b.r).toFixed(1)}px, 0) scale(${(1 + q * 0.8).toFixed(3)}, ${(1 - q).toFixed(3)})`;
       s.style.transform = `rotate(${b.a.toFixed(1)}deg)`;
       if (plush) return;
       // Liquid lags behind the cup: a damped spring toward the opposite of velocity.
@@ -151,7 +152,7 @@ export default function PhysicsHero({ avoidRef, floorRef }) {
       const n = nodes.current[b.d.id];
       const sr = st.getBoundingClientRect();
       if (e.pointerType === 'touch') {
-        n.addEventListener('pointerup', () => { b.vy -= 22; b.va += (Math.random() - 0.5) * 30; setTalk(b.d.id); sound.play('pop'); }, { once: true });
+        n.addEventListener('pointerup', () => { b.vy -= 16; b.vx += (Math.random() - 0.5) * 6; b.va += (Math.random() - 0.5) * 24; b.ground = 3; b.sqv = (b.sqv || 0) - 0.06; setTalk(b.d.id); sound.play('pop'); }, { once: true });
         return;
       }
       e.preventDefault();
@@ -171,17 +172,33 @@ export default function PhysicsHero({ avoidRef, floorRef }) {
         n.removeEventListener('pointermove', mv); n.removeEventListener('pointerup', up); n.removeEventListener('pointercancel', up);
         n.classList.remove('held');
         b.held = null;
-        if (!moved) { b.vy -= 18; setTalk(b.d.id); sound.play('pop'); return; }
+        if (!moved) { b.vy -= 14; b.va = (Math.random() - 0.5) * 20; b.ground = 3; b.sqv = (b.sqv || 0) - 0.06; setTalk(b.d.id); sound.play('pop'); return; }
         if (hist.length > 1) {
           const [x0, y0, t0] = hist[0], [x1, y1, t1] = hist[hist.length - 1], dt = Math.max(8, t1 - t0);
           b.vx = ((x1 - x0) / dt) * 16; b.vy = ((y1 - y0) / dt) * 16;
           const sp = Math.hypot(b.vx, b.vy); if (sp > 60) { b.vx *= 60 / sp; b.vy *= 60 / sp; }
+          b.va = b.vx * (b.d.kind === 'plush' ? 0.9 : 0.6); b.ground = 3;
         }
       };
       n.addEventListener('pointermove', mv); n.addEventListener('pointerup', up); n.addEventListener('pointercancel', up);
     };
     const offs = ALLB.map((b) => { const n = nodes.current[b.d.id], f = grab(b); n.addEventListener('pointerdown', f); return () => n.removeEventListener('pointerdown', f); });
 
+    // a quick mouse pass through the pile nudges whatever it brushes
+    let mx = null, my = null;
+    const brush = (e) => {
+      if (e.pointerType !== 'mouse' || !visible) return;
+      const sr = st.getBoundingClientRect(), x = e.clientX - sr.left, y = e.clientY - sr.top;
+      if (mx != null) {
+        const vx = x - mx, vy = y - my, v = Math.hypot(vx, vy);
+        if (v > 6) for (const b of B) {
+          if (b.held) continue;
+          if (Math.hypot(b.x - x, b.y - y) < b.r * 1.05) { const k = Math.min(1, 14 / v) * 0.45; b.vx += vx * k; b.vy += Math.min(0, vy * k) - 2.5; b.ground = 3; if (b.d.kind !== 'plush') b.va += vx * 0.5; }
+        }
+      }
+      mx = x; my = y;
+    };
+    addEventListener('pointermove', brush, { passive: true });
     const reEnter = () => { spawn(); sound.play('pop'); };
     addEventListener('aotp:enter', reEnter);
 
@@ -204,16 +221,19 @@ export default function PhysicsHero({ avoidRef, floorRef }) {
       const nx = sl / k, ny = -1 / k, tx = -ny, ty = nx;
       b.x += nx * pen; b.y += ny * pen;
       let vn = b.vx * nx + b.vy * ny, vt = b.vx * tx + b.vy * ty;
+      b.ground = 0;
       if (vn < 0) {
         if (-vn > 7) sound.play('thud', -vn / 30);
-        vt = Math.sign(vt) * Math.max(0, Math.abs(vt) - 0.7 * -vn); // friction scales with how hard it lands
+        if (-vn > 3) b.sqv = (b.sqv || 0) + Math.min(0.08, -vn * 0.006); // squash on a hard landing
+        vt = Math.sign(vt) * Math.max(0, Math.abs(vt) - 0.45 * -vn); // friction scales with how hard it lands
         vn = -vn * bounce(b); if (vn < 0.8) vn = 0;
       }
       vt *= Math.pow(0.93, dt);
       const gT = G * (gx * tx + gy * ty), gN = Math.abs(G * (gx * nx + gy * ny));
       if (Math.abs(vt) < 0.3 && Math.abs(gT) < 0.36 * gN) vt = 0; // gentle slope: it stays put
       b.vx = nx * vn + tx * vt; b.vy = ny * vn + ty * vt;
-      b.va = (vt / b.r) * 57.3;
+      if (b.d.kind !== 'plush') b.va = (vt / b.r) * 57.3;
+      b.slope = Math.atan(sl) * 57.3;
       return true;
     };
     const blockContact = (b) => {
@@ -241,7 +261,11 @@ export default function PhysicsHero({ avoidRef, floorRef }) {
         b.vx += gx * G * dt; b.vy += gy * G * dt;
         b.vx *= Math.pow(AIR, dt); b.vy *= Math.pow(AIR, dt);
         b.x += b.vx * dt; b.y += b.vy * dt;
-        b.a += b.va * dt; b.va *= Math.pow(0.95, dt);
+        b.ground = (b.ground || 0) + dt;
+        if (b.d.kind === 'plush' && b.ground < 2) { // on the ribbon: lean with motion, settle upright
+          const target = Math.max(-16, Math.min(16, b.vx * 2.2)) + (b.slope || 0) * 0.35;
+          b.a += ((((target - b.a) % 360) + 540) % 360 - 180) * Math.min(1, 0.12 * dt); b.va = 0;
+        } else { b.a += b.va * dt; b.va *= Math.pow(0.97, dt); }
       }
       for (const b of B) {
         if (b.held) continue;
@@ -266,7 +290,7 @@ export default function PhysicsHero({ avoidRef, floorRef }) {
           // friction along the contact, and a spin from it
           const tx = -ny, ty = nx, vt = rvx * tx + rvy * ty, jt = -Math.sign(vt) * Math.min(Math.abs(vt), 0.5 * jn * sum) / sum;
           p.vx -= jt * ip * tx; p.vy -= jt * ip * ty; q.vx += jt * iq * tx; q.vy += jt * iq * ty;
-          p.va -= vt * 0.4; q.va += vt * 0.4;
+          if (p.d.kind !== 'plush') p.va -= vt * 0.4; if (q.d.kind !== 'plush') q.va += vt * 0.4;
           if (-rv > 8) sound.play('thud', -rv / 30);
         }
       }
@@ -275,14 +299,18 @@ export default function PhysicsHero({ avoidRef, floorRef }) {
     };
     const tick = (t) => {
       const dt = Math.min(2, (t - last) / 16.67); last = t;
-      if (visible) { refresh(); for (let k = 0; k < 4; k++) step(dt / 4); paint(); }
+      if (visible) {
+        refresh(); for (let k = 0; k < 4; k++) step(dt / 4);
+        for (const b of B) { b.sqv = ((b.sqv || 0) - (b.sq || 0) * 0.28 * dt) * Math.pow(0.72, dt); b.sq = Math.max(-0.12, Math.min(0.2, (b.sq || 0) + b.sqv * dt)); if (Math.abs(b.sq) < 0.001 && Math.abs(b.sqv) < 0.001) { b.sq = 0; b.sqv = 0; } }
+        paint();
+      }
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
 
     return () => {
       cancelAnimationFrame(raf); offs.forEach((f) => f()); io.disconnect(); ro.disconnect();
-      removeEventListener('aotp:enter', reEnter); if (tiltOk) removeEventListener('deviceorientation', onTilt);
+      removeEventListener('aotp:enter', reEnter); removeEventListener('pointermove', brush); if (tiltOk) removeEventListener('deviceorientation', onTilt);
     };
   }, [avoidRef]);
 

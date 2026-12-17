@@ -39,7 +39,14 @@ export default function Hero({ heroBg }) {
     const w = wave.current, svg = svgRef.current, hero = heroRef.current;
     if (!w || !svg || !hero) return;
     const L = w.getTotalLength(), N = 320, tab = [];
-    for (let i = 0; i <= N; i++) { const pt = w.getPointAtLength((L * i) / N); tab.push([pt.x, pt.y - 32]); }
+    // the floor is the ribbon's real top edge: the centre line pushed out along its normal by half the stroke
+    const pts = []; for (let i = 0; i <= N; i++) { const pt = w.getPointAtLength((L * i) / N); pts.push([pt.x, pt.y]); }
+    for (let i = 0; i <= N; i++) {
+      const [ax, ay] = pts[Math.max(0, i - 1)], [bx, by] = pts[Math.min(N, i + 1)], tx = bx - ax, ty = by - ay, l = Math.hypot(tx, ty) || 1;
+      let nx = ty / l, ny = -tx / l; if (ny > 0) { nx = -nx; ny = -ny; }
+      tab.push([pts[i][0] + nx * 32, pts[i][1] + ny * 32]);
+    }
+    tab.sort((p, q) => p[0] - q[0]);
     floorRef.current = (px) => {
       const k = svg.clientWidth / 1200;
       const x = Math.max(0, Math.min(1200, px / k));
