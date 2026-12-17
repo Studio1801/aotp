@@ -89,7 +89,7 @@ export default function Hero({ heroBg }) {
           <a className="btn" href="#ways" data-cursor="Let's go" data-cursor-kind="go">Book an event <span className="ar" aria-hidden="true">→</span></a>
           <a className="txt" href="tel:+18135863085">In a hurry? (813) 586-3085</a>
         </div>
-        <p className="hint-grab" aria-hidden="true">Psst. Grab the crew. Throw the drinks. Scroll to shake.</p>
+        <p className="hint-grab" aria-hidden="true">Psst. Grab the crew. Throw the drinks.</p>
       </div></div>
       <svg className="curve" ref={svgRef} viewBox="0 0 1200 225" aria-hidden="true">
         <path id="wave" ref={wave} d="M-60,120 C90,150 240,176 470,172 S900,110 1260,34" fill="none" style={{ stroke: 'var(--ink)' }} strokeWidth="64" />

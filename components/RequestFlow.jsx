@@ -6,7 +6,7 @@ import { asset, BOARD_HREF } from '../lib/links.js';
 import usePrefersReducedMotion from './usePrefersReducedMotion.js';
 import { sound } from '../lib/sound.js';
 import { beadsToText } from './CraftTable.jsx';
-import Room3D from './Room3D.jsx';
+import RoomScene from './RoomScene.jsx';
 import Split from './Split.jsx';
 
 const EMPTY = { pkg: null, date: null, city: '', guests: 20, occasion: '', vision: '', craft: false, name: '', phone: '', email: '' };
@@ -72,7 +72,7 @@ function Diorama({ f, crew, beads }) {
   const d = f.date ? parseIso(f.date) : null;
   return (
     <div className={`diorama${p ? ' has' : ''}`}>
-      <Room3D guests={f.guests} craft={f.craft} crew={crew} hasPkg={!!p} />
+      <RoomScene pkg={p ? f.pkg : null} guests={f.guests} craft={f.craft} crew={crew} />
       {d ? (
         <div className="ticket" key={f.date}><small>{MON[d.getMonth()]}</small><b>{d.getDate()}</b><small>{DOW[d.getDay()]}</small></div>
       ) : null}

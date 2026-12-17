@@ -21,7 +21,8 @@ const TOKENS = [
   { id: 't6', label: 'No Speed Limit', say: 'Brazilian Cherry Limeade. Zero brakes.', tone: 'ink' },
   { id: 't7', label: 'Watur is free', say: 'Always.', tone: 'orange' },
 ];
-const ALL = [...PLUSH, ...TOKENS];
+const ORDER = ['raury', 't3', 't1', 'cottyn', 't4', 't5', 'whyspr', 't6', 't2', 't7'];
+const ALL = ORDER.map((id) => [...PLUSH, ...TOKENS].find((d) => d.id === id));
 
 export default function PhysicsHero({ avoidRef, floorRef }) {
   const stage = useRef(null);
@@ -40,7 +41,7 @@ export default function PhysicsHero({ avoidRef, floorRef }) {
       W = rr.width; H = rr.height;
       unit = Math.max(30, Math.min(W, 1400) / 20);
       B.forEach((b) => {
-        b.r = b.d.kind === 'plush' ? unit * b.d.size * (W < 700 ? 1.25 : 1) : unit * (W < 700 ? 1.08 : 0.82);
+        b.r = b.d.kind === 'plush' ? unit * b.d.size * (W < 700 ? 1.25 : 0.9) : unit * (W < 700 ? 1.08 : 0.82);
         b.m = b.r * b.r;
         nodes.current[b.d.id].style.setProperty('--d', `${b.r * 2}px`);
       });
@@ -49,19 +50,18 @@ export default function PhysicsHero({ avoidRef, floorRef }) {
       const a = avoidRef?.current;
       if (!a) return null;
       const sr = st.getBoundingClientRect(), r = a.getBoundingClientRect();
-      return { l: r.left - sr.left - 8, t: -9999, rt: r.right - sr.left + 8, b: r.bottom - sr.top + 8 };
+      return { l: r.left - sr.left - 8, t: -9999, rt: r.right - sr.left + 8, b: r.bottom - sr.top + 26 };
     };
     const spawn = () => {
       const ob = obstacle();
+      const x0 = ob && W - ob.rt > unit * 6 ? ob.rt * 0.55 : 0, span = W - x0;
       B.forEach((b, k) => {
-        const rightRoom = ob ? W - ob.rt : W;
-        if (ob && rightRoom > b.r * 2.2) { b.x = ob.rt + b.r + Math.random() * (rightRoom - b.r * 2); b.y = -b.r * 2 - k * unit * 1.6; }
-        else { b.x = b.r + Math.random() * (W - b.r * 2); b.y = (ob ? ob.b : 0) + b.r - k * unit * 0.4; }
-        b.vx = (Math.random() - 0.5) * 4; b.vy = 0; b.a = (Math.random() - 0.5) * 60; b.va = 0;
-        if (reduced) { // static, tidy pile along the floor
-          const per = Math.max(1, Math.floor(W / (unit * 1.9)));
-          b.x = Math.min(W - b.r, unit + (k % per) * unit * 1.9 + b.r * 0.2);
-          b.y = (floorRef?.current ? floorRef.current(b.x) : H) - b.r - Math.floor(k / per) * unit * 1.6;
+        const slot = (k + 0.5) / B.length;
+        b.x = Math.max(b.r, Math.min(W - b.r, x0 + slot * span + (Math.random() - 0.5) * unit * 0.4));
+        b.y = -b.r * 2 - k * unit * 0.9;
+        b.vx = 0; b.vy = 0; b.a = (Math.random() - 0.5) * 20; b.va = 0;
+        if (reduced) {
+          b.y = (floorRef?.current ? floorRef.current(b.x) : H) - b.r;
           b.a = 0;
         }
       });
@@ -123,15 +123,6 @@ export default function PhysicsHero({ avoidRef, floorRef }) {
     };
     const offs = B.map((b) => { const n = nodes.current[b.d.id], f = grab(b); n.addEventListener('pointerdown', f); return () => n.removeEventListener('pointerdown', f); });
 
-    // Scroll shakes the pile.
-    let lastY = scrollY;
-    const onScroll = () => {
-      const dy = scrollY - lastY; lastY = scrollY;
-      if (!visible) return;
-      const k = Math.max(-30, Math.min(30, dy)) * 0.35;
-      B.forEach((b) => { if (!b.held) { b.vy -= Math.abs(k) * (0.6 + Math.random() * 0.5); b.vx += (Math.random() - 0.5) * Math.abs(k); } });
-    };
-    addEventListener('scroll', onScroll, { passive: true });
     const reEnter = () => { spawn(); sound.play('pop'); };
     addEventListener('aotp:enter', reEnter);
 
@@ -163,7 +154,10 @@ export default function PhysicsHero({ avoidRef, floorRef }) {
             b.x += nx * pen; b.y += ny * pen;
             const vn = b.vx * nx + b.vy * ny;
             if (vn < 0) { if (-vn > 6) sound.play('thud', -vn / 30); b.vx -= (1 + REST) * vn * nx; b.vy -= (1 + REST) * vn * ny; }
-            b.vx *= 0.995; b.va = ((b.vx + b.vy * sl) / k) / b.r * 57.3;
+            const tx = -ny, ty = nx, vt = b.vx * tx + b.vy * ty, keep = Math.pow(0.9, dt);
+            b.vx += tx * vt * (keep - 1); b.vy += ty * vt * (keep - 1);
+            if (Math.hypot(b.vx, b.vy) < 0.25) { b.vx = 0; b.vy = Math.min(b.vy, 0); }
+            b.va = ((b.vx * tx + b.vy * ty)) / b.r * 57.3;
           }
         } else if (b.y > H - b.r) { if (b.vy > 6) sound.play('thud', b.vy / 30); b.y = H - b.r; b.vy *= -REST; b.vx *= 0.92; b.va = b.vx / b.r * 57.3; }
         if (b.x < b.r) { b.x = b.r; b.vx *= -REST; }
@@ -209,7 +203,7 @@ export default function PhysicsHero({ avoidRef, floorRef }) {
 
     return () => {
       cancelAnimationFrame(raf); offs.forEach((f) => f()); io.disconnect(); ro.disconnect();
-      removeEventListener('scroll', onScroll); removeEventListener('aotp:enter', reEnter); if (tiltOk) removeEventListener('deviceorientation', onTilt);
+      removeEventListener('aotp:enter', reEnter); if (tiltOk) removeEventListener('deviceorientation', onTilt);
     };
   }, [avoidRef]);
 
