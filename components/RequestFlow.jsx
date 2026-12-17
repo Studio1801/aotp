@@ -82,6 +82,43 @@ function Diorama({ f, crew, beads }) {
   );
 }
 
+// Each way in is an admission ticket: the setup drawn on the main part,
+// the price on a perforated stub, and a star punched through it when picked.
+function splitPrice(p) {
+  const m = p.match(/^(from(?: a flat)?) (.*)$/);
+  return m ? [m[1], m[2]] : ['', p.replace(' to the vision', ''), 'to the vision'];
+}
+function Ticket({ o, i, on, dim, pick }) {
+  const [small, big, after] = splitPrice(o.price);
+  const ref = useRef(null);
+  const move = (e) => {
+    if (e.pointerType !== 'mouse') return;
+    const r = ref.current.getBoundingClientRect();
+    ref.current.style.setProperty('--mx', `${((e.clientX - r.left) / r.width).toFixed(3)}`);
+    ref.current.style.setProperty('--my', `${((e.clientY - r.top) / r.height).toFixed(3)}`);
+  };
+  return (
+    <li className={`tk-li${on ? ' on' : ''}${dim ? ' dim' : ''}`} style={{ '--i': i }}>
+      <button type="button" ref={ref} className="tk" aria-pressed={on} onClick={pick} onPointerMove={move} data-cursor={on ? 'Picked' : 'Pick it'} data-cursor-kind="go">
+        <span className="tk-main">
+          <span className="tk-no">No. 0{i + 1} <span>·</span> {o.sub}</span>
+          <b className="tk-name">{o.name}</b>
+          <span className="tk-desc">{o.desc}</span>
+          <span className="tk-art" aria-hidden="true"><RoomScene pkg={o.id} guests={o.id === 'room' ? 4 : o.id === 'drop' ? 6 : 10} bare /></span>
+        </span>
+        <span className="tk-stub">
+          <span className="tk-admit">Admit your people</span>
+          <span className="tk-price">{small ? <small>{small}</small> : null}<b>{big}</b>{after ? <small>{after}</small> : null}</span>
+          <span className="tk-bars" aria-hidden="true" />
+          <span className="tk-serial">AOTP-0{i + 1}</span>
+          <span className="tk-punch" aria-hidden="true" />
+        </span>
+        <span className="tk-stamp" aria-hidden="true">Picked<i>★</i></span>
+      </button>
+    </li>
+  );
+}
+
 // The live summary is their real Crew Card: a stamp per step, tilts with the
 // cursor, and flips over when the request goes in.
 function CrewCard({ f, gen, reached, done, refId, crew, beads }) {
@@ -242,15 +279,8 @@ export default function RequestFlow({ gen, preset, crew, bracelet }) {
                 <p className="stepno">Step 1 of 6</p>
                 <h3>Pick your <em>way in</em></h3>
                 <p className="lede">Quoted ones get priced to the vision.</p>
-                <ul className="opts">
-                  {PACKAGES.map((o) => (
-                    <li key={o.id}>
-                      <button type="button" className="opt" aria-pressed={f.pkg === o.id} onClick={() => setF((s) => ({ ...s, pkg: o.id }))}>
-                        <span><b>{o.name}</b><br /><i>{o.sub}</i></span>
-                        <span>{o.price}</span>
-                      </button>
-                    </li>
-                  ))}
+                <ul className="tickets">
+                  {PACKAGES.map((o, i) => <Ticket key={o.id} o={o} i={i} on={f.pkg === o.id} dim={!!f.pkg && f.pkg !== o.id} pick={() => { if (f.pkg !== o.id) sound.play('stamp'); setF((s) => ({ ...s, pkg: o.id })); }} />)}
                 </ul>
               </div>
             )}

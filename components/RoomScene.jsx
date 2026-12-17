@@ -244,7 +244,7 @@ function spots(setup, n, craft) {
   return cand.slice(0, n).map(([x, y], i) => [x + Math.sin(i * 12.9) * 0.18, y + Math.cos(i * 7.3) * 0.18]);
 }
 
-export default function RoomScene({ pkg = null, guests = 0, craft = false, crew = null }) {
+export default function RoomScene({ pkg = null, guests = 0, craft = false, crew = null, bare = false }) {
   const setup = pkg ? SETUPS[pkg] : null;
   const n = setup ? Math.min(36, guests > 36 ? 36 : guests) : 0;
   const people = setup ? spots(setup, n, craft) : [];
@@ -253,8 +253,8 @@ export default function RoomScene({ pkg = null, guests = 0, craft = false, crew 
   const [lx, ly] = P(2.15, 0, 4.3); // neon logo spot on the back right wall
 
   return (
-    <div className="roomscene" aria-label={setup ? 'Concept sketch of your event' : 'Concept sketch of the pink room'}>
-      <svg viewBox="-124 -80 268 244" role="img" aria-hidden="true">
+    <div className={`roomscene${bare ? ' bare' : ''}`} aria-label={bare ? undefined : setup ? 'Concept sketch of your event' : 'Concept sketch of the pink room'}>
+      <svg viewBox={bare ? '-120 -40 260 200' : '-124 -80 268 244'} role="img" aria-hidden="true">
         <defs>
           <filter id="rs-neon" x="-20%" y="-40%" width="140%" height="180%">
             <feFlood floodColor="#ff3d7f" result="c" />
@@ -268,6 +268,7 @@ export default function RoomScene({ pkg = null, guests = 0, craft = false, crew 
           <radialGradient id="rs-spot" cx=".5" cy=".3" r=".7"><stop offset="0" stopColor="#fff" stopOpacity=".55" /><stop offset="1" stopColor="#fff" stopOpacity="0" /></radialGradient>
         </defs>
 
+        {!bare ? <>
         {/* shadow under the cutaway */}
         <ellipse cx={P(W, D)[0]} cy={P(W, D, -T)[1] - 2} rx="112" ry="9" fill={INK} opacity=".09" />
 
@@ -281,6 +282,16 @@ export default function RoomScene({ pkg = null, guests = 0, craft = false, crew 
           {[...Array(D - 1)].map((_, j) => <line key={`y${j}`} x1={P(0, j + 1)[0]} y1={P(0, j + 1)[1]} x2={P(W, j + 1)[0]} y2={P(W, j + 1)[1]} />)}
         </g>
         <polygon points={pts([0, 0], [W, 0], [W, D], [0, D])} fill="url(#rs-spot)" />
+        </> : <>
+        <polygon points={pts([0, D, 0], [W, D, 0], [W, D, -T], [0, D, -T])} fill="#ef9fb0" stroke={INK} strokeWidth={SW} strokeLinejoin="round" />
+        <polygon points={pts([W, 0, 0], [W, D, 0], [W, D, -T], [W, 0, -T])} fill="#e58a9e" stroke={INK} strokeWidth={SW} strokeLinejoin="round" />
+        <polygon points={pts([0, 0], [W, 0], [W, D], [0, D])} fill="#ffd3da" stroke={INK} strokeWidth={SW} strokeLinejoin="round" />
+        <g stroke={INK} strokeOpacity=".08" strokeWidth=".8">
+          {[...Array(W - 1)].map((_, i) => <line key={`x${i}`} x1={P(i + 1, 0)[0]} y1={P(i + 1, 0)[1]} x2={P(i + 1, D)[0]} y2={P(i + 1, D)[1]} />)}
+          {[...Array(D - 1)].map((_, j) => <line key={`y${j}`} x1={P(0, j + 1)[0]} y1={P(0, j + 1)[1]} x2={P(W, j + 1)[0]} y2={P(W, j + 1)[1]} />)}
+        </g>
+        </>}
+        {!bare ? <>
 
         {/* walls, with their thickness showing on top and at the ends */}
         <polygon points={pts([0, 0, 0], [0, D, 0], [0, D, H], [0, 0, H])} fill="#ffc2cc" stroke={INK} strokeWidth={SW} strokeLinejoin="round" />
@@ -302,6 +313,7 @@ export default function RoomScene({ pkg = null, guests = 0, craft = false, crew 
           <path d="M5,36 L5,13 A10,10 0 0 1 25,13 L25,36 Z" fill="#ffd9e0" />
           <path d="M8,20 L22,9 M9,28 L24,16" stroke="#fff" strokeWidth="2" strokeLinecap="round" opacity=".8" />
         </g>
+        </> : null}
 
         {setup ? (
           <g key={pkg}>
