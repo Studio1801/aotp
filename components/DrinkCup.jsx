@@ -17,6 +17,8 @@ const CUPS = {
   t5: { liquid: ['#fff1c2', '#eec65e'], straw: '#e8883a', ice: 2, foam: '#fff8e3', top: 'corn' },
   // No Speed Limit: Brazilian cherry limeade
   t6: { liquid: ['#ff5a66', '#a50f27'], straw: '#fff6ef', ice: 3, top: 'lime' },
+  // Baby It's Cold Outside: Choco Pie cocoa, hot or iced (drawn hot)
+  cocoa: { liquid: ['#9a6448', '#4a2618'], straw: '#ff9fb2', ice: 0, top: 'cocoa' },
   // Watur: always free
   t7: { liquid: ['#f2fafc', '#c5e3ee'], straw: '#ff9fb2', ice: 4, top: 'water' },
 };
@@ -66,6 +68,16 @@ function Toppings({ top, R }) {
       const [x, y] = pt(18); const r = R() * 360, c = i % 3 ? '#e2263f' : '#fff';
       out.push(<path key={`m${i}`} d="M-2.4,-1.6 L2.6,-1 L0.4,2.4 Z" fill={c} stroke={i % 3 ? 'none' : '#e2263f'} strokeWidth=".5" transform={`translate(${f(x - 3)} ${f(y + 3)}) rotate(${f(r)}) scale(${f(0.8 + R() * 0.6)})`} />);
     }
+  }
+  if (top === 'cocoa') {
+    out.push(
+      <g key="cream" transform="translate(-2 2)">
+        <circle r="20" fill="#fff8ef" />
+        <circle r="20" fill="none" stroke={INK} strokeOpacity=".07" strokeWidth="2" />
+        <path d="M-14,0 a14,14 0 1,1 28,0 a11,11 0 1,1 -22,0 a8,8 0 1,1 16,0 a5,5 0 1,1 -10,0" fill="none" stroke="#c9b3a2" strokeOpacity=".5" strokeWidth="1.2" />
+        <path d={star(9, 3.8)} fill="#6b3b22" fillOpacity=".45" transform="rotate(-6)" />
+      </g>,
+    );
   }
   if (top === 'coconut') {
     out.push(<path key="dust" d={star(14, 5.8)} fill="#9a6a3e" fillOpacity=".28" transform="translate(-2 2) rotate(-8)" />);

@@ -610,3 +610,77 @@ html.night .roomscene { background: radial-gradient(120% 90% at 50% 30%, #3a2129
 @media (prefers-reduced-motion: reduce) { .tk-li, .tk-art, .tk-stamp, .tk-punch { transition: none; } }
 /* each plush cut-out sits with its bottom on its circle's bottom (image heights differ) */
 .phys .raury img { translate: 0 -3%; } .phys .cottyn img { translate: 0 -12%; } .phys .whyspr img { translate: 0 4.3%; }
+
+/* North Star szn */
+.starmoment2 { position: relative; overflow: hidden; background: #160e11; color: var(--pink); padding: clamp(80px, 12vw, 150px) 0 clamp(80px, 10vw, 130px); isolation: isolate; }
+.sm-sky { position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(1.2px 1.2px at 12% 18%, #ffc7cf 50%, transparent 51%), radial-gradient(1px 1px at 27% 62%, #fff 50%, transparent 51%),
+    radial-gradient(1.4px 1.4px at 44% 12%, #ffc7cf 50%, transparent 51%), radial-gradient(1px 1px at 58% 78%, #fff 50%, transparent 51%),
+    radial-gradient(1.2px 1.2px at 71% 30%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 86% 66%, #ffc7cf 50%, transparent 51%),
+    radial-gradient(1.3px 1.3px at 93% 14%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 6% 84%, #fff 50%, transparent 51%),
+    radial-gradient(90% 60% at 70% 0%, rgba(255, 79, 134, 0.12), transparent 70%);
+  background-size: 420px 380px, 420px 380px, 420px 380px, 420px 380px, 420px 380px, 420px 380px, 420px 380px, 420px 380px, 100% 100%;
+  animation: smTwinkle 6s ease-in-out infinite alternate; }
+@keyframes smTwinkle { from { opacity: 0.55; } to { opacity: 1; } }
+.sm-grid { display: grid; gap: 48px; align-items: center; }
+.sm-grid { grid-template-areas: 'head' 'post' 'list'; }
+.sm-head { grid-area: head; } .sm-post { grid-area: post; } .sm-list { grid-area: list; }
+.sm-sub { margin-bottom: 0 !important; }
+@media (min-width: 980px) { .sm-grid { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); grid-template-areas: 'head post' 'list post'; gap: 30px 64px; align-items: start; } .sm-post { align-self: center; } }
+.sm-kicker { margin: 0 0 18px; font: 500 13px/1 var(--pixel); opacity: 0.75; } .sm-kicker span { opacity: 0.5; margin: 0 4px; }
+.sm-h { margin: 0; font: 400 clamp(52px, 7vw, 104px)/0.92 var(--display); letter-spacing: -0.02em; color: #ffe3e8; }
+.sm-h em { font-family: var(--ital); font-style: italic; font-size: 1.06em; color: #ffc7cf; transition: color 0.6s, text-shadow 0.6s; }
+.starmoment2.up .sm-h em { color: #ff6f9c; text-shadow: 0 0 22px rgba(255, 79, 134, 0.55), 0 0 2px rgba(255, 199, 207, 0.9); }
+.sm-sub { margin: 18px 0 30px; font-size: 18px; opacity: 0.8; max-width: 34ch; }
+.sm-menu { list-style: none; margin: 0 0 30px; padding: 0; border-top: 1.5px dashed rgba(255, 199, 207, 0.28); }
+.sm-menu li { display: grid; grid-template-columns: 62px 1fr; gap: 16px; align-items: center; padding: 12px 0; border-bottom: 1.5px dashed rgba(255, 199, 207, 0.28); }
+.sm-cup { position: relative; width: 62px; height: 62px; border-radius: 50%; box-shadow: 0 10px 18px -8px rgba(0, 0, 0, 0.6); }
+.sm-cup .cup, .sm-cup .gloss { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.sm-cup .cup { transition: transform 1s cubic-bezier(0.34, 1.3, 0.64, 1); }
+.sm-menu li:hover .sm-cup .cup { transform: rotate(360deg); }
+.sm-d b { display: block; font: 400 clamp(24px, 2.4vw, 30px)/1 var(--display); color: #ffe3e8; letter-spacing: -0.01em; }
+.sm-d small { display: block; margin-top: 5px; font-size: 14px; opacity: 0.7; }
+.sm-cta { display: inline-flex; gap: 10px; align-items: center; font-weight: 700; font-size: 16px; color: var(--ink); background: var(--pink); padding: 14px 20px; border-radius: 4px; box-shadow: 4px 4px 0 var(--hot); text-decoration: none; transition: translate 0.25s var(--ease), box-shadow 0.25s var(--ease); }
+.sm-cta:hover { translate: -2px -2px; box-shadow: 6px 6px 0 var(--hot); }
+/* postcard */
+.sm-post { perspective: 1200px; }
+.postcard { position: relative; margin: 0; background: #fff7f2; color: var(--ink); padding: 14px 14px 58px; border-radius: 4px; rotate: 2.2deg;
+  box-shadow: 0 40px 70px -30px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(26, 17, 20, 0.08);
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform 0.6s cubic-bezier(0.2, 0.9, 0.3, 1); }
+.pc-photo { position: relative; overflow: hidden; border-radius: 2px; aspect-ratio: 1040 / 776; }
+.pc-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.pc-light { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(400px circle at var(--gx, 50%) var(--gy, 30%), rgba(255, 220, 230, 0.18), transparent 60%); mix-blend-mode: screen; }
+.pc-flare { position: absolute; left: 52.9%; top: 10%; width: 46%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; pointer-events: none; mix-blend-mode: screen;
+  background: radial-gradient(circle, rgba(255, 240, 245, 0.95) 0 3%, rgba(255, 111, 156, 0.55) 10%, rgba(255, 79, 134, 0.18) 30%, transparent 62%);
+  scale: 0.35; opacity: 0.35; transition: scale 0.9s cubic-bezier(0.2, 1.4, 0.4, 1), opacity 0.6s; animation: smPulse 3.2s ease-in-out infinite; }
+.starmoment2.up .pc-flare { scale: 1; opacity: 1; }
+@keyframes smPulse { 50% { filter: brightness(1.25); } }
+.postcard figcaption { position: absolute; left: 18px; bottom: 16px; right: 140px; font: italic 400 20px/1.1 var(--ital); }
+.postcard figcaption em { color: var(--hot); }
+.pc-stamp { position: absolute; right: -14px; top: -18px; width: 74px; height: 88px; rotate: 7deg; background: #fff7f2; padding: 6px; box-sizing: border-box; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.35));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, radial-gradient(circle 3.5px, #0000 96%, #000) -5px -5px / 10px 10px round border-box;
+  mask: linear-gradient(#000 0 0) content-box, radial-gradient(circle 3.5px, #0000 96%, #000) -5px -5px / 10px 10px round border-box; }
+.pc-stamp i { display: grid; place-items: center; align-content: center; gap: 6px; width: 100%; height: 100%; background: var(--ink); border-radius: 1px; }
+.pc-stamp b { width: 46%; aspect-ratio: 1; background: var(--pink); clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); }
+.pc-stamp small { font: 500 8px/1 var(--pixel); color: var(--pink); letter-spacing: 0.08em; }
+.pc-mark { position: absolute; right: 22px; bottom: 6px; width: 104px; rotate: -14deg; opacity: 0.8; pointer-events: none; }
+.pc-mark svg { display: block; width: 100%; overflow: visible; fill: none; stroke: var(--hot); stroke-width: 2; }
+.pc-mark text { fill: var(--hot); stroke: none; font: 500 9.4px var(--pixel); letter-spacing: 0.06em; }
+.pc-mark .pc-mid { font: 400 17px var(--display); letter-spacing: 0; }
+/* the rising star */
+.sm-trail { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; overflow: visible; }
+.sm-trail path { fill: none; stroke: #ff8fae; stroke-width: 1.5; stroke-dasharray: 100; stroke-linecap: round; opacity: 0.45; filter: drop-shadow(0 0 4px #ff4f86); mask: linear-gradient(#000, #000); }
+.sm-star { position: absolute; z-index: 3; left: -16px; top: -16px; width: 32px; height: 32px; pointer-events: none; will-change: transform;
+  background: #ffe9ee; clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+  filter: drop-shadow(0 0 6px #ff6f9c) drop-shadow(0 0 14px #ff4f86); transition: opacity 0.5s; }
+.starmoment2.up .sm-star { opacity: 0; }
+.sm-trail path { transition: opacity 0.8s; }
+.starmoment2.up .sm-trail path { opacity: 0; }
+@media (max-width: 979px) {
+  .postcard { rotate: 1.4deg; padding: 10px 10px 50px; }
+  .postcard figcaption { font-size: 17px; right: 110px; }
+  .pc-mark { width: 84px; right: 14px; }
+  .pc-stamp { width: 58px; height: 70px; right: -6px; top: -12px; }
+}
+@media (prefers-reduced-motion: reduce) { .sm-sky, .pc-flare { animation: none; } .postcard { transition: none; } }
