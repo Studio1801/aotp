@@ -235,7 +235,7 @@ export default function RequestFlow({ gen, preset, crew, bracelet }) {
         </div>
         <div className="grid">
           <div ref={top}>
-            <div className="bars" aria-hidden="true">{[0, 1, 2, 3, 4, 5].map((i) => <span key={i} className={i <= Math.min(step, 5) ? 'on' : ''} />)}</div>
+            <div className="stepbars" aria-hidden="true">{[0, 1, 2, 3, 4, 5].map((i) => <span key={i} className={i <= Math.min(step, 5) ? 'on' : ''} />)}</div>
 
             {step === 0 && (
               <div className={cls} key="s0">

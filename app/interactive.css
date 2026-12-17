@@ -427,12 +427,12 @@ html.night .scene.ph { background: #2b1c21; }
 h1, h2, h3, .pkg .nm, .opt b, .cp-name, .drinks .d b, .qq, .curtain b, .crewcard .back .big, .boardcta p, .col header b {
   font-family: var(--black); font-weight: 800; letter-spacing: -0.01em; line-height: 0.9;
 }
-h1 em, h2 em, h3 em, .cp-line em, .boardcta em, .crewcard .back .big em, .pkg .sub, .cp-kind, .opt i, .drinks .d i, .ln.scr, .ln.scr .sw {
+h1 em, h2 em, h3 em, .cp-line em, .boardcta em, .crewcard .back .big em, .pkg .sub, .cp-kind, .opt i, .drinks .d i, .ln.scr, .ln.scr .scw {
   font-family: var(--script); font-style: normal; font-weight: 400; letter-spacing: 0;
 }
 h1 em, h2 em, h3 em, .boardcta em, .crewcard .back .big em { font-size: 1.12em; line-height: 0.8; }
 .react-h .ln.scr { font-size: 1.15em; line-height: 0.95; padding-left: 0.4em; }
-.react-h .ch, .react-h .sw { display: inline-block; transition: transform 0.35s var(--ease), color 0.3s; }
+.react-h .ch, .react-h .scw { display: inline-block; transition: transform 0.35s var(--ease), color 0.3s; }
 .pkg .sub { font-size: 30px; line-height: 1; }
 .cp-kind { font-size: clamp(22px, 2.6vw, 30px); opacity: 0.85; }
 .opt i { font-size: 24px; }

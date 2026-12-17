@@ -8,7 +8,7 @@ export default function ReactiveHeadline({ lines, className = '' }) {
   useEffect(() => {
     const root = ref.current;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const items = [...root.querySelectorAll('.ch, .sw')];
+    const items = [...root.querySelectorAll('.ch, .scw')];
     let rects = [], px = -9999, py = -9999, raf = 0, dirty = true;
     const measure = () => { rects = items.map((l) => { const r = l.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }); };
     const paint = () => {
@@ -20,7 +20,7 @@ export default function ReactiveHeadline({ lines, className = '' }) {
         const dx = px - cx, dy = py - cy, d = Math.hypot(dx, dy);
         const k = Math.max(0, 1 - d / R), e = k * k * (3 - 2 * k);
         if (e < 0.01) { l.style.transform = ''; l.style.color = ''; return; }
-        const word = l.classList.contains('sw');
+        const word = l.classList.contains('scw');
         l.style.transform = `translate(${(dx / (d || 1)) * e * (word ? 6 : 4)}px, ${-e * (word ? 10 : 16)}px) rotate(${(dx / R) * e * (word ? 4 : 10)}deg) scale(${1 + e * (word ? 0.04 : 0.08)})`;
         l.style.color = e > 0.55 ? 'var(--hot)' : '';
       });
@@ -45,7 +45,7 @@ export default function ReactiveHeadline({ lines, className = '' }) {
             {ln.text.split(' ').map((word, wi, arr) => (
               <span className="wd" key={wi}>
                 {ln.italic
-                  ? <span className="sw">{word}</span>
+                  ? <span className="scw">{word}</span>
                   : [...word].map((c, ci) => <span className="ch" key={ci}>{c}</span>)}
                 {wi < arr.length - 1 ? ' ' : null}
               </span>

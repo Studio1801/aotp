@@ -133,9 +133,9 @@ h1 em, h2 em, h3 em { font-weight: 400; font-style: italic; letter-spacing: -0.0
 .req .head p { margin: 0; font-size: 18px; max-width: 40ch; }
 .req .grid { display: grid; gap: 28px; }
 @media (min-width: 1000px) { .req .grid { grid-template-columns: minmax(0, 1fr) 360px; gap: 60px; align-items: start; } }
-.bars { display: flex; gap: 6px; margin-bottom: 22px; }
-.bars span { flex: 1; height: 5px; border-radius: 9px; background: var(--line); transition: background 0.4s; }
-.bars span.on { background: var(--ink); }
+.stepbars { display: flex; gap: 6px; margin-bottom: 22px; }
+.stepbars span { flex: 1; height: 5px; border-radius: 9px; background: var(--line); transition: background 0.4s; }
+.stepbars span.on { background: var(--ink); }
 .stepno { font-size: 14px; color: var(--mute); font-weight: 700; margin: 0 0 8px; }
 .step h3 { font-size: clamp(46px, 9vw, 86px); margin-bottom: 10px; }
 .step .lede { color: var(--mute); margin: 0 0 26px; max-width: 46ch; font-size: 17px; }
