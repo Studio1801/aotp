@@ -4,6 +4,7 @@ import Scene from './Scene.jsx';
 import PhysicsHero from './PhysicsHero.jsx';
 import ReactiveHeadline from './ReactiveHeadline.jsx';
 import usePrefersReducedMotion from './usePrefersReducedMotion.js';
+import { asset } from '../lib/links.js';
 
 const LINE = 'Pull up. We pour. ★ Your people. Our cups. ★ Showers, launches, girls’ nights, brand days. ★ ';
 
@@ -56,6 +57,10 @@ export default function Hero({ heroBg }) {
   return (
     <section className="hero" id="top" ref={heroRef}>
       {heroBg ? <Scene id="hero-bg" available className="bg" eager /> : null}
+      <figure className="hero-photo">
+        <img src={asset('/aotp/catering-bar.jpg')} alt="The AOTP catering bar: coupe glasses with pink star drinks under the neon logo" />
+        <figcaption>The bar, set for a takeover</figcaption>
+      </figure>
       <PhysicsHero avoidRef={copyRef} />
       <div className="wrap copy"><div className="copyin" ref={copyRef}>
         <ReactiveHeadline lines={[{ text: 'Your people.' }, { text: 'Our cups.', italic: true }]} />

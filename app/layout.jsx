@@ -1,4 +1,3 @@
-import { Grenze_Gotisch, Pinyon_Script, Hanken_Grotesk, Pixelify_Sans } from 'next/font/google';
 import './globals.css';
 import './interactive.css';
 import Cursor from '../components/Cursor.jsx';
@@ -7,11 +6,7 @@ import Curtain from '../components/Curtain.jsx';
 import EasterEgg from '../components/EasterEgg.jsx';
 import Fx from '../components/Fx.jsx';
 
-// Display type is taken from the AOTP wordmark: blackletter, script and pixel.
-const black = Grenze_Gotisch({ subsets: ['latin'], variable: '--font-black', display: 'swap' });
-const script = Pinyon_Script({ subsets: ['latin'], weight: '400', variable: '--font-script', display: 'swap' });
-const sans = Hanken_Grotesk({ subsets: ['latin'], weight: ['400', '500', '600', '700', '800', '900'], variable: '--font-sans', display: 'swap' });
-const pixel = Pixelify_Sans({ subsets: ['latin'], weight: ['500', '700'], variable: '--font-pixel', display: 'swap' });
+// Fonts are self-hosted from /public/fonts (OFL), declared in globals.css.
 
 export const metadata = {
   title: 'AOTP Café · Events + catering (concept)',
@@ -24,7 +19,11 @@ export const viewport = { themeColor: '#ffc7cf' };
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" className={`${black.variable} ${script.variable} ${sans.variable} ${pixel.variable}`}>
+    <html lang="en">
+      <head>
+        <link rel="preload" href="/fonts/gloock.woff" as="font" type="font/woff" crossOrigin="" />
+        <link rel="preload" href="/fonts/instrument-sans.woff" as="font" type="font/woff" crossOrigin="" />
+      </head>
       <body><Fx />{children}<Cursor /><Curtain /><SmoothScroll /><EasterEgg /></body>
     </html>
   );

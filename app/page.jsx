@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import Header from '../components/Header.jsx';
 import Hero from '../components/Hero.jsx';
 import DrinkStrip from '../components/DrinkStrip.jsx';
+import StarMoment from '../components/StarMoment.jsx';
 import Experience from '../components/Experience.jsx';
 import Footer from '../components/Footer.jsx';
 import Intro from '../components/Intro.jsx';
@@ -23,6 +24,7 @@ export default function Home() {
       <main>
         <Hero heroBg={gen['hero-bg']} />
         <DrinkStrip />
+        <StarMoment />
         <Experience gen={gen} />
       </main>
       <Footer />

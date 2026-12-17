@@ -1,3 +1,11 @@
+@font-face { font-family: 'Gloock'; src: url(/fonts/gloock.woff) format('woff'); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Instrument Serif'; src: url(/fonts/instrument-serif.woff) format('woff'); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Instrument Serif'; src: url(/fonts/instrument-serif-italic.woff) format('woff'); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: 'Instrument Sans'; src: url(/fonts/instrument-sans.woff) format('woff'); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Instrument Sans'; src: url(/fonts/instrument-sans-italic.woff) format('woff'); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: 'Instrument Sans'; src: url(/fonts/instrument-sans-bold.woff) format('woff'); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Pixelify Sans'; src: url(/fonts/pixelify.woff) format('woff'); font-weight: 500; font-style: normal; font-display: swap; }
+
 :root {
   --pink: #ffc7cf;          /* from aotpcafe.com */
   --blush: #ffe2e7;
@@ -6,12 +14,12 @@
   --mute: #6d4650;
   --line: rgba(26, 17, 20, 0.14);
   --orange: #f08a2c;        /* Raury */
-  --serif: var(--font-sans), 'Hanken Grotesk', system-ui, sans-serif; /* mid-size titles: clean, heavy sans */
-  --black: var(--font-black), 'Grenze Gotisch', 'Old English Text MT', serif; /* display, from the wordmark's "tp" */
-  --script: var(--font-script), 'Pinyon Script', 'Snell Roundhand', 'Apple Chancery', cursive; /* emphasis, from the wordmark's "A" */
+  --serif: 'Instrument Sans', system-ui, sans-serif; /* mid-size titles */
+  --display: 'Gloock', Georgia, serif;
+  --ital: 'Instrument Serif', Georgia, serif;
   --hot: #ff4f86;
-  --sans: var(--font-sans), 'Hanken Grotesk', system-ui, sans-serif;
-  --pixel: var(--font-pixel), 'Pixelify Sans', ui-monospace, monospace;
+  --sans: 'Instrument Sans', system-ui, sans-serif;
+  --pixel: 'Pixelify Sans', ui-monospace, monospace;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   color-scheme: light;
 }
@@ -65,10 +73,10 @@ h1 em, h2 em, h3 em { font-weight: 400; font-style: italic; letter-spacing: -0.0
 .hero .copy { position: relative; z-index: 3; padding-top: 108px; width: 100%; }
 .hero h1 { font-size: clamp(60px, 16.5vw, 220px); }
 .hero h1 .ln:nth-child(2) { padding-left: 0.55em; }
-.hero h1 .ln { display: block; overflow: hidden; padding-bottom: 0.06em; }
-.hero h1 .ln > span { display: block; transform: translateY(105%); animation: lineUp 1.1s var(--ease) forwards; }
+.hero h1 .ln { display: block; }
+.hero h1 .ln > span { display: block; opacity: 0; transform: translateY(28px); animation: lineUp 1.1s var(--ease) forwards; }
 .hero h1 .ln:nth-child(2) > span { animation-delay: 0.14s; }
-@keyframes lineUp { to { transform: none; } }
+@keyframes lineUp { to { transform: none; opacity: 1; } }
 .hero .sub { font-size: 18px; max-width: 30ch; margin: 22px 0 26px; font-weight: 500; }
 .hero .row { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; }
 @keyframes bob { 50% { transform: translateY(-12px) rotate(2deg); } }
@@ -272,6 +280,6 @@ textarea.in { min-height: 150px; resize: vertical; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .mask { clip-path: none; }
   .rise { opacity: 1; transform: none; }
-  .hero h1 .ln > span { transform: none; }
+  .hero h1 .ln > span { transform: none; opacity: 1; }
   html { scroll-behavior: auto; }
 }

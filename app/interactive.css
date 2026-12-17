@@ -301,9 +301,9 @@ body::after { content: ''; position: fixed; inset: -50%; z-index: 95; pointer-ev
 @keyframes grain { 25% { transform: translate(-3%, 2%); } 50% { transform: translate(2%, -3%); } 75% { transform: translate(-1%, 3%); } }
 
 /* Word-by-word masked headline reveal */
-.split .w { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: 0.08em; margin-bottom: -0.08em; }
-.split .w > span { display: inline-block; transform: translateY(105%) rotate(4deg); transform-origin: left bottom; transition: transform 1s cubic-bezier(0.2, 0.9, 0.1, 1); }
-.split.shown .w > span { transform: none; }
+.split .w { display: inline-block; }
+.split .w > span { display: inline-block; opacity: 0; transform: translateY(0.35em); transition: transform 0.9s cubic-bezier(0.2, 0.9, 0.1, 1), opacity 0.9s ease; }
+.split.shown .w > span { transform: none; opacity: 1; }
 
 /* Velocity skew on a few blocks */
 .cp-row, .ct-string, .pourtext, .qa { transform: skewY(calc(var(--vel, 0) * -0.045deg)); transition: transform 0.2s linear; }
@@ -312,7 +312,8 @@ body::after { content: ''; position: fixed; inset: -50%; z-index: 95; pointer-ev
 @media (pointer: fine) { .pkg:hover .scene img, .pkg:hover .scene.ph > div { filter: url(#liquid); } }
 
 /* Page curtain */
-.curtain { position: fixed; inset: 0; z-index: 180; background: var(--pink); display: grid; place-items: center; pointer-events: none; transform: translateY(100%); }
+.curtain { visibility: hidden; position: fixed; inset: 0; z-index: 180; background: var(--pink); display: grid; place-items: center; pointer-events: none; transform: translateY(100%); }
+.curtain.cover, .curtain.lift { visibility: visible; }
 .curtain.cover { transform: none; transition: transform 0.6s cubic-bezier(0.7, 0, 0.2, 1); pointer-events: auto; }
 .curtain.instant { transition: none !important; }
 .curtain.lift { transform: translateY(-100%); transition: transform 0.8s cubic-bezier(0.7, 0, 0.2, 1); }
@@ -344,11 +345,11 @@ body::after { content: ''; position: fixed; inset: -50%; z-index: 95; pointer-ev
 .rain { position: fixed; top: 0; z-index: 96; width: 28px; height: 28px; pointer-events: none; -webkit-mask: var(--m) center / contain no-repeat; mask: var(--m) center / contain no-repeat; }
 
 /* Cursor polish: small dot blends over anything */
-.cursor:not(.big) span { mix-blend-mode: difference; background: #fff; }
+.cursor:not(.big) span { opacity: 0; }
 
 @media (prefers-reduced-motion: reduce) {
   body::after { animation: none; }
-  .split .w > span { transform: none; }
+  .split .w > span { transform: none; opacity: 1; }
   .cp-row, .ct-string, .pourtext, .qa { transform: none; }
   .curtain { display: none; }
 }
@@ -421,71 +422,88 @@ html.night .scene.ph { background: #2b1c21; }
 @media (prefers-reduced-motion: reduce) { .hero .copyin, .hero .curve { transform: none; opacity: 1; } html.night body::before { animation: none; } }
 
 /* =====================================================================
-   Brand pass: type and objects taken from the AOTP wordmark and their site.
-   Blackletter for display, script for emphasis, pixel for UI and numbers.
+   Type system (self-hosted, verified in screenshots):
+   Gloock for display, Instrument Serif italic for emphasis,
+   Instrument Sans for text, Pixelify only for small tags.
    ===================================================================== */
-h1, h2, h3, .pkg .nm, .opt b, .cp-name, .drinks .d b, .qq, .curtain b, .crewcard .back .big, .boardcta p, .col header b {
-  font-family: var(--black); font-weight: 800; letter-spacing: -0.01em; line-height: 0.9;
+h1, h2, h3, .pkg .nm, .opt b, .cp-name, .drinks .d b, .qq, .curtain b, .crewcard .back .big, .boardcta p, .sm-big, .col header b, .cp-line {
+  font-family: var(--display); font-weight: 400; letter-spacing: -0.02em; line-height: 0.98;
 }
-h1 em, h2 em, h3 em, .cp-line em, .boardcta em, .crewcard .back .big em, .pkg .sub, .cp-kind, .opt i, .drinks .d i, .ln.scr, .ln.scr .scw {
-  font-family: var(--script); font-style: normal; font-weight: 400; letter-spacing: 0;
+h1 em, h2 em, h3 em, .cp-line em, .boardcta em, .crewcard .back .big em, .sm-big em, .pkg .sub, .cp-kind, .opt i, .drinks .d i, .ln.scr, .ln.scr .scw {
+  font-family: var(--ital); font-style: italic; font-weight: 400; letter-spacing: -0.01em;
 }
-h1 em, h2 em, h3 em, .boardcta em, .crewcard .back .big em { font-size: 1.12em; line-height: 0.8; }
-.react-h .ln.scr { font-size: 1.15em; line-height: 0.95; padding-left: 0.4em; }
+h1 em, h2 em, h3 em, .boardcta em, .crewcard .back .big em, .sm-big em { font-size: 1.04em; }
+.react-h .ln.scr { padding-left: 0.5em; }
 .react-h .ch, .react-h .scw { display: inline-block; transition: transform 0.35s var(--ease), color 0.3s; }
-.pkg .sub { font-size: 30px; line-height: 1; }
-.cp-kind { font-size: clamp(22px, 2.6vw, 30px); opacity: 0.85; }
-.opt i { font-size: 24px; }
-.drinks .d i { font-size: 26px; }
-.cp-line { font-family: var(--sans); font-weight: 800; letter-spacing: -0.02em; }
-.cp-line em { font-size: 1.2em; font-weight: 400; }
-.boardcta p { font-size: clamp(34px, 5vw, 64px); }
-.qq { font-size: clamp(40px, 6.4vw, 84px); }
-.ft .cols b, .next b, .sum h4, .crewcard h4, .rq .top b, .kc-top b, .drawer header b, .cal header b, .done .next b { font-family: var(--sans); font-weight: 900; letter-spacing: -0.03em; }
-.curve text { font-family: var(--black); font-style: normal; font-weight: 700; font-size: 44px; }
-.pourtext text { font-family: var(--black); font-weight: 800; letter-spacing: -1px; font-size: 150px; }
-.pourtext text.it { font-family: var(--script); font-style: normal; font-weight: 400; font-size: 150px; }
+.pkg .sub { font-size: 22px; line-height: 1.1; }
+.cp-kind { font-size: clamp(18px, 2vw, 22px); opacity: 0.8; }
+.opt i { font-size: 19px; }
+.drinks .d i { font-size: 20px; }
+.cp-line { font-size: clamp(30px, 4.4vw, 52px); line-height: 1.05; }
+.cp-line em { font-size: 1.04em; }
+.boardcta p { font-size: clamp(32px, 4.6vw, 60px); line-height: 1.02; }
+.qq { font-size: clamp(38px, 6vw, 76px); line-height: 1; }
+.ft .cols b, .next b, .sum h4, .crewcard h4, .rq .top b, .kc-top b, .drawer header b, .cal header b, .done .next b { font-family: var(--sans); font-weight: 700; letter-spacing: -0.02em; }
+.curve text { font-family: var(--ital); font-style: italic; font-weight: 400; font-size: 46px; }
+.pourtext text { font-family: var(--display); font-weight: 400; letter-spacing: -2px; font-size: 140px; }
+.pourtext text.it { font-family: var(--ital); font-style: italic; font-weight: 400; }
 
-/* Numbers and dates in pixel type, like a receipt or a game counter */
-.counter output, .ticket b, .dt, .kdt, .upnext .dt, .rq .dt, .dd b, .dt small, .ticket small { font-family: var(--pixel); font-weight: 500; letter-spacing: 0; }
+/* Numbers set in the display face */
+.counter output, .ticket b, .dt, .kdt, .upnext .dt, .rq .dt, .dd b { font-family: var(--display); font-weight: 400; letter-spacing: -0.02em; }
+.dt small, .ticket small { font-family: var(--sans); font-weight: 700; }
 .counter output { font-size: 104px; }
 
-/* Order-ticket buttons instead of pills */
-.btn { border-radius: 6px; font-family: var(--pixel); font-weight: 500; font-size: 17px; letter-spacing: 0.01em; box-shadow: 4px 4px 0 var(--hot); transition: transform 0.2s var(--ease), box-shadow 0.2s var(--ease), translate 0.3s var(--ease); }
-.btn:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--hot); }
-.btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--hot); }
-.btn[disabled] { box-shadow: none; }
-.btn .ar { font-family: var(--sans); }
-.hdr .btn { box-shadow: 3px 3px 0 var(--hot); }
-.nav .back, .bar .bk, .soundbtn, .viewtoggle button, .cp-modes button, .textback, .chips button, .filters button { font-family: var(--pixel); font-weight: 500; border-radius: 6px; }
-.viewtoggle, .cp-modes { border-radius: 8px; }
-.txt { font-family: var(--pixel); font-weight: 500; }
+/* Buttons: square-cornered tickets with a thin offset shadow */
+.btn { border-radius: 4px; font-family: var(--sans); font-weight: 700; font-size: 16px; box-shadow: 3px 3px 0 var(--hot); transition: transform 0.2s var(--ease), box-shadow 0.2s var(--ease), translate 0.3s var(--ease); }
+.btn:hover { transform: translate(-2px, -2px); box-shadow: 5px 5px 0 var(--hot); }
+.btn:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 var(--hot); }
+.btn[disabled] { box-shadow: none; transform: none; }
+.hdr .btn { box-shadow: 2px 2px 0 var(--hot); }
+.nav .back, .soundbtn, .viewtoggle button, .cp-modes button, .textback, .chips button, .filters button { border-radius: 4px; }
+.viewtoggle, .cp-modes { border-radius: 6px; }
 
 /* Printed-matter corners */
-.pkg, .scene, .fr { border-radius: 6px; }
-.pkg .cap { border-radius: 0; border-top: 2px solid var(--ink); }
-.cal, .counter, .craft, .in, .review, .sum, .bubblewrap, .qa button, .diorama, .ct-string, .col, .kcard, .drawer, .crewcard .face, .tray button { border-radius: 8px; }
+.pkg, .scene { border-radius: 4px; }
+.cal, .counter, .craft, .in, .bubblewrap, .qa button, .diorama, .ct-string, .col, .kcard, .drawer, .crewcard .face { border-radius: 6px; }
 .kcard { border: 1.5px solid var(--ink); }
-.in { border: 2px solid transparent; }
-.crewcard .front { box-shadow: 0 0 0 2px var(--ink), 8px 8px 0 var(--ink); }
-.crewcard .back { box-shadow: 8px 8px 0 var(--hot); }
+.crewcard .front { box-shadow: 0 0 0 2px var(--ink), 6px 6px 0 var(--ink); }
+.crewcard .back { box-shadow: 6px 6px 0 var(--hot); }
 .qa button { border: 2px solid var(--ink); background: #fff; }
 .qa button:hover { box-shadow: 4px 4px 0 var(--hot); }
-
-/* Real photos inside package panels */
-.scene.real img { filter: saturate(1.05) contrast(1.02); }
-.pkg .price { font-size: 14px; }
 
 /* Crew ID details, as on aotpcafe.com */
 .cc-logo { width: 74px; aspect-ratio: 353 / 166; background: var(--ink); -webkit-mask: url(/aotp/logo-ink.png) center / contain no-repeat; mask: url(/aotp/logo-ink.png) center / contain no-repeat; }
 .cc-id { display: flex; justify-content: space-between; align-items: center; gap: 10px; font: 500 12px/1 var(--pixel); border-top: 1.5px solid var(--ink); border-bottom: 1.5px solid var(--ink); padding: 7px 0; }
 .cc-id .bars { letter-spacing: -1px; font-size: 15px; }
 .cc-status { margin: -6px 0 0; font: 500 13px/1 var(--pixel); }
-.cc-status b { font-weight: 500; background: var(--ink); color: var(--pink); padding: 3px 6px; border-radius: 4px; margin-left: 6px; }
-.crewcard h4 { font-size: 28px; }
-
-/* Calmer, more editorial section rhythm */
-.ways .intro h2 { font-size: clamp(64px, 13vw, 150px); }
-.req .head h2, .crewpick .cp-head h2, .craftsec h2 { line-height: 0.92; }
-.hero h1 { line-height: 0.9; }
+.cc-status b { font-weight: 500; background: var(--ink); color: var(--pink); padding: 3px 6px; border-radius: 3px; margin-left: 6px; }
+.crewcard h4 { font-size: 26px; }
+.hero h1 { line-height: 0.95; }
 .hero .sub { font-size: 19px; }
+
+/* ================= Photo pass ================= */
+/* Hero: their neon bar photo in a tall frame; the crew piles up in front of it */
+.hero-photo { display: none; position: absolute; z-index: 1; margin: 0; right: 0; bottom: 96px; width: 74vw; height: 300px; border-radius: 200px 0 0 0; overflow: hidden; box-shadow: 0 0 0 2px var(--ink); }
+.hero-photo img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; transform: scale(calc(1.04 + var(--out, 0) * 0.08)); }
+.hero-photo figcaption { position: absolute; left: 50%; bottom: 12px; translate: -50% 0; font: 500 12px/1 var(--pixel); background: var(--ink); color: var(--pink); padding: 6px 9px; border-radius: 4px; white-space: nowrap; }
+@media (min-width: 900px) {
+  .hero-photo { display: block; right: 4vw; top: 92px; bottom: 150px; width: min(34vw, 500px); height: auto; border-radius: 260px 260px 6px 6px; }
+  .hero-photo figcaption { left: auto; right: 14px; translate: none; }
+}
+.hero .copy { z-index: 3; }
+
+/* Packages: the photo is the panel; name and price sit on a printed label */
+.pkg .cap { left: 14px; right: auto; bottom: 14px; max-width: min(88%, 560px); background: var(--ink); color: var(--pink); border: 0; border-radius: 4px; padding: 16px 18px 18px; gap: 6px; box-shadow: 6px 6px 0 var(--hot); }
+.pkg .ds { color: rgba(255, 199, 207, 0.82); }
+.pkg:hover .cap { transform: translateY(-4px); }
+.pkg .scene.real img, .pkg .scene img { height: 100%; }
+
+/* North Star moment */
+.starmoment { position: relative; height: 86svh; min-height: 480px; overflow: hidden; background: var(--ink); }
+.starmoment img { position: absolute; left: 0; right: 0; top: -10%; width: 100%; height: 120%; object-fit: cover; object-position: 50% 62%; transform: translateY(calc(var(--py, 0) * 1%)); }
+.sm-label { position: absolute; left: 20px; bottom: 28px; right: 20px; max-width: 760px; background: var(--ink); color: var(--pink); border-radius: 4px; padding: 20px 22px 22px; box-shadow: 8px 8px 0 var(--hot); }
+.sm-big { margin: 0; font-family: var(--display); font-weight: 800; font-size: clamp(44px, 7.4vw, 104px); line-height: 0.92; }
+.sm-big em { font-family: var(--ital); font-style: italic; font-weight: 400; font-size: 1.12em; }
+.sm-small { margin: 12px 0 0; font-size: 16px; opacity: 0.85; max-width: 52ch; }
+@media (min-width: 900px) { .sm-label { left: max(20px, calc((100vw - 1320px) / 2 + 20px)); bottom: 48px; } }
+@media (prefers-reduced-motion: reduce) { .starmoment img { transform: none; } .hero-photo img { transform: none; } }
